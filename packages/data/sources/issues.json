@@ -1,0 +1,65 @@
+{
+  "$comment": "Known issues of individual structures, shown in the info panel. Unreviewed data is not an issue by itself.",
+  "issues": [
+    {
+      "id": "liver-segments-overlap",
+      "kind": "geometry",
+      "targets": [
+        [
+          "8: Visceral systems",
+          "Liver"
+        ]
+      ],
+      "text": {
+        "uk": "Сегменти печінки в джерелі є окремою розбивкою, що перекриває загальну модель печінки; тому вони показуються лише за окремим вибором.",
+        "en": "The liver segments are a separate decomposition overlapping the liver surface; they are shown only when selected explicitly.",
+        "es": "Los segmentos del hígado son una subdivisión independiente que se superpone a la superficie general del hígado; por ello, solo se muestran cuando se seleccionan de forma explícita."
+      }
+    },
+    {
+      "id": "unnamed-coronary-vein",
+      "kind": "naming",
+      "targets": [
+        [
+          "5: Cardiovascular system",
+          "????????"
+        ]
+      ],
+      "text": {
+        "uk": "Назва цієї гілки коронарного синуса у джерелі пошкоджена («????????»); структура потребує ідентифікації.",
+        "en": "The source name of this coronary sinus tributary is corrupted (“????????”); the structure needs identification.",
+        "es": "El nombre de esta tributaria del seno coronario está dañado en la fuente («????????»); la estructura requiere identificación."
+      }
+    },
+    {
+      "id": "garbled-cardiac-vein-name",
+      "kind": "naming",
+      "targets": [
+        [
+          "5: Cardiovascular system",
+          "Inferior vein of left ventricle (//Posterior '')"
+        ]
+      ],
+      "text": {
+        "uk": "Назва у джерелі містить службові символи; ймовірно, це задня вена лівого шлуночка.",
+        "en": "The source name contains editing marks; it is probably the posterior vein of the left ventricle.",
+        "es": "El nombre en la fuente contiene marcas de edición; probablemente sea la vena posterior del ventrículo izquierdo."
+      }
+    },
+    {
+      "id": "subdivision-level",
+      "kind": "geometry",
+      "targets": [
+        [
+          "4: Muscular system",
+          "Muscular system.g"
+        ]
+      ],
+      "text": {
+        "uk": "Частина м'язів у джерелі згладжується підрозбиттям; у цьому релізі рівень підрозбиття обмежено одиницею.",
+        "en": "Some source muscles rely on subdivision smoothing; this release caps subdivision at level 1.",
+        "es": "Algunos músculos de la fuente dependen del suavizado por subdivisión; esta versión limita la subdivisión al nivel 1."
+      }
+    }
+  ]
+}

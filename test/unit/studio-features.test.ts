@@ -1,0 +1,208 @@
+/*!
+ * SPDX-License-Identifier: CPAL-1.0
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  MODE_GHOST,
+  MODE_OPAQUE,
+  ViewModel,
+  allDefaultUnitsForSex,
+  inferSexFromState,
+  isStructureVisibleForSex,
+  remapSelectedIdsForSex,
+  remapUnitsForSex,
+  subtreeUnitsForSex,
+  type ClipRange,
+  type InteractionMode,
+} from '@authorod/svitylo-3d-anatomy-atlas/core';
+import { UI_STRINGS, resolveStrings } from '../../packages/atlas/src/ui/i18n.js';
+import { loadFixtureCatalog, loadReleaseCatalog } from './helpers.js';
+
+describe('studio dissection & fade state', () => {
+  it('renders faded units as ghost without altering the shareable schema', async () => {
+    const { index } = await loadFixtureCatalog();
+    const vm = new ViewModel(index);
+    const heart = index.get('cardiovascular.heart')!;
+    const lung = index.get('respiratory.lung_l')!;
+
+    for (const u of index.subtreeUnits(heart, 'all')) vm.scene.add(u);
+    for (const u of index.subtreeUnits(lung, 'all')) vm.scene.add(u);
+
+    const heartUnits = [...index.subtreeUnits(heart, 'all')];
+    for (const u of heartUnits) vm.faded.add(u);
+
+    const snap = vm.display();
+    for (const u of heartUnits) expect(snap.modes[u]).toBe(MODE_GHOST);
+    for (const u of index.subtreeUnits(lung, 'all')) expect(snap.modes[u]).toBe(MODE_OPAQUE);
+
+    // Explicit fade remains ghost even while selected so the Fade button gives immediate visual feedback
+    vm.select([heart.id], 'replace');
+    const selectedSnap = vm.display();
+    for (const u of heartUnits) expect(selectedSnap.modes[u]).toBe(MODE_GHOST);
+
+    for (const u of heartUnits) vm.faded.delete(u);
+    const restoredSnap = vm.display();
+    for (const u of heartUnits) expect(restoredSnap.modes[u]).toBe(MODE_OPAQUE);
+
+    // Clear resets faded units cleanly
+    vm.clear();
+    expect(vm.faded.size).toBe(0);
+  });
+
+  it('exports studio InteractionMode and ClipRange types from core', () => {
+    const modes: InteractionMode[] = ['select', 'hide', 'fade'];
+    const clip: ClipRange = { x: [0.1, 0.9], y: [0, 1], z: [0.2, 0.8] };
+    expect(modes).toHaveLength(3);
+    expect(clip.x[0]).toBeLessThan(clip.x[1]);
+  });
+});
+
+describe('multilingual studio strings', () => {
+  it('defines all UI keys across uk, en, and es', () => {
+    const baseKeys = Object.keys(UI_STRINGS.en) as (keyof typeof UI_STRINGS.en)[];
+    for (const lang of ['uk', 'en', 'es'] as const) {
+      const s = resolveStrings(lang);
+      for (const k of baseKeys) {
+        expect(s[k], `${lang}.${String(k)}`).toBeDefined();
+        if (typeof s[k] === 'string') {
+          expect((s[k] as string).length, `${lang}.${String(k)}`).toBeGreaterThan(0);
+        }
+      }
+      expect(s.toggleSystemHint('Skeletal', true)).toContain('Skeletal');
+      expect(s.substructures(4)).toContain('4');
+      expect(s.quizPromptLocate('Femur')).toContain('Femur');
+      expect(s.quizIncorrect('Femur')).toContain('Femur');
+      expect(s.quizScore(3, 5, 2)).toContain('3');
+    }
+  });
+});
+
+describe('female anatomy dataset, sex switching & data cleanup', () => {
+  it('ships CC-BY-4.0 HRA female anatomy and swaps male/female structures cleanly without pelvis/bladder overlap', async () => {
+    const catalog = await loadReleaseCatalog();
+    const { index } = catalog;
+
+    // 1. Key HRA female structures exist in release 1.2.0
+    for (const id of [
+      'visceral.female_genital_system',
+      'visceral.uterus',
+      'visceral.ovary_l',
+      'visceral.ovary_r',
+      'visceral.uterine_tube_l',
+      'visceral.uterine_tube_r',
+      'visceral.female_mammary_glands',
+      'visceral.mammary_gland_l',
+      'visceral.female_urinary_bladder',
+      'skeletal.female_pelvis',
+      'skeletal.female_sacrum',
+    ]) {
+      expect(index.get(id), id).toBeDefined();
+    }
+
+    // 2. Sex visibility gating prevents opposite-sex or overlapping pelvis/bladder structures
+    expect(isStructureVisibleForSex(index, index.get('visceral.uterus')!, 'male')).toBe(false);
+    expect(isStructureVisibleForSex(index, index.get('visceral.uterus')!, 'female')).toBe(true);
+    expect(isStructureVisibleForSex(index, index.get('skeletal.female_pelvis')!, 'male')).toBe(false);
+    expect(isStructureVisibleForSex(index, index.get('skeletal.female_pelvis')!, 'female')).toBe(true);
+
+    expect(isStructureVisibleForSex(index, index.get('visceral.prostate')!, 'male')).toBe(true);
+    expect(isStructureVisibleForSex(index, index.get('visceral.prostate')!, 'female')).toBe(false);
+    expect(isStructureVisibleForSex(index, index.get('visceral.urinary_bladder')!, 'male')).toBe(true);
+    expect(isStructureVisibleForSex(index, index.get('visceral.urinary_bladder')!, 'female')).toBe(false);
+    expect(isStructureVisibleForSex(index, index.get('skeletal.sacrum')!, 'male')).toBe(true);
+    expect(isStructureVisibleForSex(index, index.get('skeletal.sacrum')!, 'female')).toBe(false);
+
+    // 3. Default unit sets per sex include sex-appropriate geometry and never both male & female pelvis/bladder
+    const maleUnits = allDefaultUnitsForSex(index, 'male');
+    const femaleUnits = allDefaultUnitsForSex(index, 'female');
+
+    const uterusUnits = [...subtreeUnitsForSex(index, index.get('visceral.uterus')!, 'all', 'female')];
+    const prostateUnits = [...subtreeUnitsForSex(index, index.get('visceral.prostate')!, 'all', 'male')];
+    const femalePelvisUnits = [...subtreeUnitsForSex(index, index.get('skeletal.female_pelvis')!, 'all', 'female')];
+    const maleSacrumUnits = [...subtreeUnitsForSex(index, index.get('skeletal.sacrum')!, 'all', 'male')];
+
+    expect(uterusUnits.length).toBeGreaterThan(0);
+    expect(prostateUnits.length).toBeGreaterThan(0);
+    expect(femalePelvisUnits.length).toBeGreaterThan(0);
+    expect(maleSacrumUnits.length).toBeGreaterThan(0);
+
+    for (const u of uterusUnits) {
+      expect(femaleUnits.has(u)).toBe(true);
+      expect(maleUnits.has(u)).toBe(false);
+    }
+    for (const u of prostateUnits) {
+      expect(maleUnits.has(u)).toBe(true);
+      expect(femaleUnits.has(u)).toBe(false);
+    }
+    for (const u of femalePelvisUnits) {
+      expect(femaleUnits.has(u)).toBe(true);
+      expect(maleUnits.has(u)).toBe(false);
+    }
+    for (const u of maleSacrumUnits) {
+      expect(maleUnits.has(u)).toBe(true);
+      expect(femaleUnits.has(u)).toBe(false);
+    }
+
+    // 4. Remapping scene units & selections when toggling sex
+    const remappedToFemale = new Set(maleUnits);
+    remapUnitsForSex(index, remappedToFemale, 'female');
+    for (const u of prostateUnits) expect(remappedToFemale.has(u)).toBe(false);
+    for (const u of uterusUnits) expect(remappedToFemale.has(u)).toBe(true);
+    expect(remapSelectedIdsForSex(index, ['visceral.urinary_bladder', 'visceral.prostate'], 'female')).toEqual([
+      'visceral.female_urinary_bladder',
+    ]);
+    expect(remapSelectedIdsForSex(index, ['visceral.female_urinary_bladder', 'visceral.uterus'], 'male')).toEqual([
+      'visceral.urinary_bladder',
+    ]);
+
+    // 5. Search filters strictly by biological sex
+    const femaleUterusHits = catalog.search.search('uterus', { lang: 'en', sex: 'female' }).map((r) => r.id);
+    const maleUterusHits = catalog.search.search('uterus', { lang: 'en', sex: 'male' }).map((r) => r.id);
+    expect(femaleUterusHits).toContain('visceral.uterus');
+    expect(maleUterusHits).not.toContain('visceral.uterus');
+
+    const femaleProstateHits = catalog.search.search('prostate', { lang: 'en', sex: 'female' }).map((r) => r.id);
+    expect(femaleProstateHits).not.toContain('visceral.prostate');
+
+    // 6. State inference identifies shared female links correctly
+    expect(
+      inferSexFromState(index, {
+        v: 2,
+        data: { model: 'adult-male', version: '1.2.0' },
+        scene: ['visceral.uterus'],
+        selected: [],
+      }),
+    ).toBe('female');
+    expect(
+      inferSexFromState(index, {
+        v: 2,
+        data: { model: 'adult-male', version: '1.2.0' },
+        scene: ['visceral.prostate'],
+        selected: [],
+      }),
+    ).toBe('male');
+  });
+
+  it('has clean non-corrupted naming across en, es, la, and uk for previously damaged cardiovascular items', async () => {
+    const catalog = await loadReleaseCatalog();
+    for (const id of [
+      'cardiovascular.unnamed',
+      'cardiovascular.inferior_vein_of_left_ventricle_posterior',
+      'cardiovascular.x_l',
+      'cardiovascular.x_r',
+    ]) {
+      for (const lang of ['en', 'es', 'la', 'uk'] as const) {
+        const d = catalog.names.display(id, lang);
+        expect(d, `${id}.${lang}`).toBeDefined();
+        expect(d!.fallback, `${id}.${lang} fallback`).toBe(false);
+        expect(d!.text).not.toMatch(/[?]|\/\/|''/);
+      }
+    }
+    expect(catalog.names.display('cardiovascular.unnamed', 'en')?.text).toBe('Small cardiac vein');
+    expect(catalog.names.display('cardiovascular.unnamed', 'es')?.text).toBe('Vena cardíaca menor');
+    expect(catalog.names.display('cardiovascular.inferior_vein_of_left_ventricle_posterior', 'es')?.text).toBe(
+      'Vena posterior del ventrículo izquierdo',
+    );
+  });
+});
+

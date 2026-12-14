@@ -1,0 +1,50 @@
+{
+  "name": "svitylo-3d-anatomy-atlas-workspace",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm --prefix apps/demo run dev --",
+    "build": "npm run build --workspace=packages/atlas && npm run build --workspace=packages/markdown && npm run build --workspace=apps/demo",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json --noEmit && tsc -p packages/laravel/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "schema:json": "npm run schema:json --workspace=packages/tools",
+    "data:fixture": "npm run fixture --workspace=packages/tools",
+    "data:source": "npm run source --workspace=packages/tools",
+    "data:fit": "npm run fit --workspace=packages/tools",
+    "data:export": "npm run export --workspace=packages/tools",
+    "data:overlaps": "npm run overlaps --workspace=packages/tools",
+    "data:build": "npm run build --workspace=packages/tools",
+    "data:validate": "npm run validate --workspace=packages/tools",
+    "demo:dev": "npm run dev --workspace=apps/demo",
+    "demo:build": "npm run build --workspace=apps/demo",
+    "release:check": "node scripts/release-check.mjs",
+    "check:clean-install": "node scripts/clean-install-check.mjs",
+    "laravel:assets": "vite build --config packages/laravel/workbench/vite.config.ts",
+    "test:laravel": "composer --working-dir=packages/laravel test",
+    "test:laravel:e2e": "npm run laravel:assets && playwright test --config playwright.laravel.config.ts"
+  },
+  "devDependencies": {
+    "@authorod/svitylo-3d-anatomy-atlas": "*",
+    "@authorod/svitylo-anatomy-markdown": "*",
+    "@playwright/test": "1.56.1",
+    "@svitylo-atlas/tools": "*",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.19.0",
+    "markdown-it": "^14.1.0",
+    "typescript": "5.9.3",
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2"
+  },
+  "license": "CPAL-1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "trustedDependencies": ["esbuild"]
+}
