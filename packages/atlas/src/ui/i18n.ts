@@ -118,6 +118,10 @@ export interface UiStrings {
   sexMaleShort: string;
   sexFemaleShort: string;
   sexHint: string;
+  themeLabel: string;
+  themeAuto: string;
+  themeLight: string;
+  themeDark: string;
   fullscreen: string;
   exitFullscreen: string;
   menu: string;
@@ -246,6 +250,49 @@ export interface UiStrings {
   quizScore: (correct: number, total: number, streak: number) => string;
   quizHiddenMask: string;
   quizLoading: string;
+  tabSystems: string;
+  tabViews: string;
+  exploreParts: string;
+  backToSystems: string;
+  addLayer: string;
+  isolateLayer: string;
+  bodyRegionsTitle: string;
+  regionHeadNeck: string;
+  regionThorax: string;
+  regionAbdomen: string;
+  regionPelvis: string;
+  regionUpperLimb: string;
+  regionLowerLimb: string;
+  partsCount: (n: number) => string;
+  treeVisibleOnly: string;
+  treeVisibleEmpty: string;
+  depthPeel: string;
+  depthFull: string;
+  depthNoSuperficial: string;
+  depthDeepMuscles: string;
+  depthSkeletonOrgans: string;
+  depthCore: string;
+  labels3d: string;
+  labels3dHint: string;
+  savedViewPlaceholder: string;
+  saveCurrentView: string;
+  viewsEmpty: string;
+  openView: string;
+  deleteView: string;
+  drawMode: string;
+  drawHint: string;
+  drawFreehand: string;
+  drawArrow: string;
+  drawCircle: string;
+  drawUndo: string;
+  drawClear: string;
+  screenshot: string;
+  screenshotHint: string;
+  screenshotTitle: string;
+  screenshotBgCurrent: string;
+  screenshotBgTransparent: string;
+  screenshotIncludeOverlays: string;
+  screenshotDownload: string;
 }
 
 const uk: UiStrings = {
@@ -330,6 +377,10 @@ const uk: UiStrings = {
   sexMaleShort: 'Чол.',
   sexFemaleShort: 'Жін.',
   sexHint: 'Перемкнути чоловічу та жіночу анатомію',
+  themeLabel: 'Тема оформлення',
+  themeAuto: 'Авто',
+  themeLight: 'Світла',
+  themeDark: 'Темна',
   fullscreen: 'На весь екран',
   exitFullscreen: 'Вийти з повноекранного режиму',
   menu: 'Структури',
@@ -398,7 +449,7 @@ const uk: UiStrings = {
   selectionCleared: 'Вибір знято',
   viewportLabel: '3D-перегляд. Стрілки — обертання, Shift+стрілки — зсув, + і − — масштаб, F — центр на вибраному, Esc — скасувати вибір.',
   webgl2Title: 'WebGL2 недоступний',
-  webgl2Text: 'Цей браузер або пристрій не підтримує WebGL2, тому 3D-перегляд неможливий. Дерево структур, пошук, назви та джерела доступні.',
+  webgl2Text: 'Цей браузер або пристрій не підтримує WebGL2, тому 3D-перегляд неможливий. Дерево структур, пошук і назви доступні.',
   contextLostTitle: 'Графічний контекст втрачено',
   contextLostText: 'Вигляд збережено. Відновлення може знову завантажити дані в пам’ять відеокарти.',
   restore: 'Відновити',
@@ -478,6 +529,49 @@ const uk: UiStrings = {
   quizScore: (correct, total, streak) => `Рахунок: ${correct}/${total} · Серія: ${streak}`,
   quizHiddenMask: 'Структуру приховано (режим тесту)',
   quizLoading: 'Підготовка структури…',
+  tabSystems: 'Системи',
+  tabViews: 'Сцени',
+  exploreParts: 'Деталі',
+  backToSystems: 'Усі системи',
+  addLayer: 'Додати',
+  isolateLayer: 'Лише це',
+  bodyRegionsTitle: 'Ділянки тіла',
+  regionHeadNeck: 'Голова та шия',
+  regionThorax: 'Грудна клітка',
+  regionAbdomen: 'Живіт',
+  regionPelvis: 'Таз',
+  regionUpperLimb: 'Верхня кінцівка',
+  regionLowerLimb: 'Нижня кінцівка',
+  partsCount: (n) => `${n} груп`,
+  treeVisibleOnly: 'Лише видимі',
+  treeVisibleEmpty: 'За поточним фільтром немає видимих структур.',
+  depthPeel: 'Шари',
+  depthFull: 'Усе тіло',
+  depthNoSuperficial: 'Без покривів і фасцій',
+  depthDeepMuscles: 'Опорно-руховий',
+  depthSkeletonOrgans: 'Скелет і органи',
+  depthCore: 'Скелет і судини',
+  labels3d: 'Мітки 3D',
+  labels3dHint: 'Показувати плаваючі мітки над вибраними та збереженими структурами',
+  savedViewPlaceholder: 'Назва сцени або препарування…',
+  saveCurrentView: 'Зберегти',
+  viewsEmpty: 'Немає збережених сцен. Налаштуйте 3D-вигляд і збережіть його тут для швидкого відкриття офлайн.',
+  openView: 'Відкрити',
+  deleteView: 'Видалити',
+  drawMode: 'Малювання',
+  drawHint: 'Малювати позначки поверх 3D-моделі',
+  drawFreehand: 'Олівець',
+  drawArrow: 'Стрілка',
+  drawCircle: 'Коло',
+  drawUndo: 'Крок назад',
+  drawClear: 'Очистити',
+  screenshot: 'Знімок',
+  screenshotHint: 'Зберегти зображення PNG 3D-сцени',
+  screenshotTitle: 'Знімок 3D-сцени',
+  screenshotBgCurrent: 'Поточний фон',
+  screenshotBgTransparent: 'Прозорий фон',
+  screenshotIncludeOverlays: 'Включити 3D-мітки та нотатки',
+  screenshotDownload: 'Завантажити PNG',
 };
 
 const en: UiStrings = {
@@ -562,6 +656,10 @@ const en: UiStrings = {
   sexMaleShort: 'Male',
   sexFemaleShort: 'Female',
   sexHint: 'Switch between male and female anatomy',
+  themeLabel: 'Appearance',
+  themeAuto: 'Auto',
+  themeLight: 'Light',
+  themeDark: 'Dark',
   fullscreen: 'Fullscreen',
   exitFullscreen: 'Exit fullscreen',
   menu: 'Structures',
@@ -625,7 +723,7 @@ const en: UiStrings = {
   selectionCleared: 'Selection cleared',
   viewportLabel: '3D view. Arrows rotate, Shift+arrows pan, + and − zoom, F centres on the selection, Esc clears the selection.',
   webgl2Title: 'WebGL2 is not available',
-  webgl2Text: 'This browser or device does not support WebGL2, so the 3D view cannot be shown. The structure tree, search, names and sources remain available.',
+  webgl2Text: 'This browser or device does not support WebGL2, so the 3D view cannot be shown. The structure tree, search and names remain available.',
   contextLostTitle: 'Graphics context lost',
   contextLostText: 'The view is kept. Restoring may upload the data to the graphics memory again.',
   restore: 'Restore',
@@ -705,6 +803,49 @@ const en: UiStrings = {
   quizScore: (correct, total, streak) => `Score: ${correct}/${total} · Streak: ${streak}`,
   quizHiddenMask: 'Structure hidden (Quiz mode)',
   quizLoading: 'Preparing structure…',
+  tabSystems: 'Systems',
+  tabViews: 'Views',
+  exploreParts: 'Browse parts',
+  backToSystems: 'All systems',
+  addLayer: 'Add layer',
+  isolateLayer: 'Show only',
+  bodyRegionsTitle: 'Body regions',
+  regionHeadNeck: 'Head & Neck',
+  regionThorax: 'Thorax',
+  regionAbdomen: 'Abdomen',
+  regionPelvis: 'Pelvis',
+  regionUpperLimb: 'Upper Limb',
+  regionLowerLimb: 'Lower Limb',
+  partsCount: (n) => `${n} groups`,
+  treeVisibleOnly: 'Visible only',
+  treeVisibleEmpty: 'No visible structures match this filter.',
+  depthPeel: 'Layers',
+  depthFull: 'Full body',
+  depthNoSuperficial: 'No skin / fascia',
+  depthDeepMuscles: 'Musculoskeletal',
+  depthSkeletonOrgans: 'Skeleton & organs',
+  depthCore: 'Skeleton & vessels',
+  labels3d: '3D Labels',
+  labels3dHint: 'Show floating 3D callout labels on selected and bookmarked parts',
+  savedViewPlaceholder: 'Name this view or dissection…',
+  saveCurrentView: 'Save view',
+  viewsEmpty: 'No saved views yet. Arrange a 3D scene and save it here for instant offline recall.',
+  openView: 'Open',
+  deleteView: 'Delete',
+  drawMode: 'Draw',
+  drawHint: 'Draw 2D annotations over the 3D scene',
+  drawFreehand: 'Pen',
+  drawArrow: 'Arrow',
+  drawCircle: 'Circle',
+  drawUndo: 'Undo stroke',
+  drawClear: 'Clear',
+  screenshot: 'Snapshot',
+  screenshotHint: 'Export an HD PNG image of the 3D scene',
+  screenshotTitle: '3D Snapshot',
+  screenshotBgCurrent: 'Current background',
+  screenshotBgTransparent: 'Transparent background',
+  screenshotIncludeOverlays: 'Include 3D labels & annotations',
+  screenshotDownload: 'Download PNG',
 };
 
 const es: UiStrings = {
@@ -789,6 +930,10 @@ const es: UiStrings = {
   sexMaleShort: 'Hombre',
   sexFemaleShort: 'Mujer',
   sexHint: 'Cambiar entre anatomía masculina y femenina',
+  themeLabel: 'Apariencia',
+  themeAuto: 'Auto',
+  themeLight: 'Claro',
+  themeDark: 'Oscuro',
   fullscreen: 'Pantalla completa',
   exitFullscreen: 'Salir de pantalla completa',
   menu: 'Estructuras',
@@ -856,7 +1001,7 @@ const es: UiStrings = {
   selectionCleared: 'Selección borrada',
   viewportLabel: 'Vista 3D. Flechas rotan, Shift+flechas desplazan, + y − acercan o alejan, F centra en la selección, Esc borra la selección.',
   webgl2Title: 'WebGL2 no está disponible',
-  webgl2Text: 'Este navegador o dispositivo no es compatible con WebGL2, por lo que no se puede mostrar la vista 3D. El árbol de estructuras, la búsqueda, los nombres y las fuentes siguen disponibles.',
+  webgl2Text: 'Este navegador o dispositivo no es compatible con WebGL2, por lo que no se puede mostrar la vista 3D. El árbol de estructuras, la búsqueda y los nombres siguen disponibles.',
   contextLostTitle: 'Se perdió el contexto gráfico',
   contextLostText: 'La vista se conserva. Restaurar puede volver a subir los datos a la memoria gráfica.',
   restore: 'Restaurar',
@@ -936,6 +1081,49 @@ const es: UiStrings = {
   quizScore: (correct, total, streak) => `Puntuación: ${correct}/${total} · Racha: ${streak}`,
   quizHiddenMask: 'Estructura oculta (Modo Quiz)',
   quizLoading: 'Preparando estructura…',
+  tabSystems: 'Sistemas',
+  tabViews: 'Escenas',
+  exploreParts: 'Ver partes',
+  backToSystems: 'Todos los sistemas',
+  addLayer: 'Añadir',
+  isolateLayer: 'Solo esto',
+  bodyRegionsTitle: 'Regiones corporales',
+  regionHeadNeck: 'Cabeza y cuello',
+  regionThorax: 'Tórax',
+  regionAbdomen: 'Abdomen',
+  regionPelvis: 'Pelvis',
+  regionUpperLimb: 'Miembro superior',
+  regionLowerLimb: 'Miembro inferior',
+  partsCount: (n) => `${n} grupos`,
+  treeVisibleOnly: 'Solo visibles',
+  treeVisibleEmpty: 'No hay estructuras visibles en la escena con este filtro.',
+  depthPeel: 'Capas',
+  depthFull: 'Cuerpo completo',
+  depthNoSuperficial: 'Sin piel ni fascias',
+  depthDeepMuscles: 'Músculo-esquelético',
+  depthSkeletonOrgans: 'Esqueleto y vísceras',
+  depthCore: 'Esqueleto y vasos',
+  labels3d: 'Etiquetas',
+  labels3dHint: 'Mostrar etiquetas flotantes 3D sobre las piezas seleccionadas y guardadas',
+  savedViewPlaceholder: 'Nombre de la escena o disección…',
+  saveCurrentView: 'Guardar',
+  viewsEmpty: 'Aún no hay escenas guardadas. Prepare una disección 3D y guárdela aquí para abrirla sin conexión.',
+  openView: 'Abrir',
+  deleteView: 'Eliminar',
+  drawMode: 'Pizarra',
+  drawHint: 'Dibujar anotaciones sobre la vista 3D',
+  drawFreehand: 'Lápiz',
+  drawArrow: 'Flecha',
+  drawCircle: 'Círculo',
+  drawUndo: 'Deshacer trazo',
+  drawClear: 'Limpiar',
+  screenshot: 'Captura',
+  screenshotHint: 'Guardar imagen PNG en alta calidad de la escena 3D',
+  screenshotTitle: 'Captura de imagen 3D',
+  screenshotBgCurrent: 'Fondo actual',
+  screenshotBgTransparent: 'Fondo transparente',
+  screenshotIncludeOverlays: 'Incluir etiquetas 3D y anotaciones',
+  screenshotDownload: 'Descargar PNG',
 };
 
 export const UI_STRINGS: Record<UiLang, UiStrings> = { uk, en, es };

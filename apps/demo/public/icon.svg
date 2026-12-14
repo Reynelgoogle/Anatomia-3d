@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#1d2c4f" />
+      <stop offset="100%" stop-color="#0b101b" />
+    </radialGradient>
+    <linearGradient id="accent" x1="128" y1="88" x2="384" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="55%" stop-color="#3977ff" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="bone" x1="256" y1="108" x2="256" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="176" stroke="url(#accent)" stroke-width="10" stroke-opacity="0.35" />
+  <ellipse cx="256" cy="256" rx="176" ry="64" transform="rotate(-24 256 256)" stroke="url(#accent)" stroke-width="12" stroke-opacity="0.72" />
+  <ellipse cx="256" cy="256" rx="176" ry="64" transform="rotate(24 256 256)" stroke="#93c5fd" stroke-width="8" stroke-opacity="0.35" />
+  <g stroke="url(#bone)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 116v280" />
+    <path d="M188 158c24-18 112-18 136 0" />
+    <path d="M162 204c34-20 154-20 188 0" />
+    <path d="M168 250c32-18 144-18 176 0" />
+    <path d="M184 294c28-14 116-14 144 0" />
+    <path d="M214 342c18-10 66-10 84 0" />
+  </g>
+  <circle cx="256" cy="116" r="20" fill="#3977ff" stroke="#e2e8f0" stroke-width="8" />
+  <circle cx="256" cy="256" r="14" fill="#60a5fa" />
+</svg>

@@ -28,7 +28,7 @@ import type { AnatomySex } from '../core/catalog/sex.js';
 import type { Lang } from '../schema/index.js';
 import type { UiStrings } from './i18n.js';
 import { icons } from './icons.js';
-import { latinAlongside, nameFlag, nameFlagLabel } from './name-flags.js';
+import { latinAlongside } from './name-flags.js';
 
 let instances = 0;
 
@@ -183,12 +183,6 @@ export class AtlasSearch extends LitElement {
       opacity: 0.7;
       margin-left: 4px;
     }
-    .unverified {
-      text-decoration: underline dotted;
-      text-decoration-color: var(--_draft-line, #e3a008);
-      text-decoration-thickness: 2px;
-      text-underline-offset: 3px;
-    }
     .empty {
       padding: 10px;
       color: var(--_muted, #6b7280);
@@ -290,14 +284,6 @@ export class AtlasSearch extends LitElement {
     return { node, display, system, duplicate, side };
   }
 
-  /** Unverified Ukrainian names and names needing correction are marked, never shown as verified. */
-  private matchTag(result: SearchResult) {
-    const { status, lang } = result.matched;
-    if (status === 'needs-correction') return html` <span class="tag">${this.strings.reviewStatus['needs-correction']}</span>`;
-    if (lang === 'uk' && status !== 'reviewed') return html` <span class="tag">${this.strings.draft}</span>`;
-    return nothing;
-  }
-
   protected override render() {
     const s = this.strings;
     const listId = `${this.uid}-list`;
@@ -332,7 +318,6 @@ export class AtlasSearch extends LitElement {
           const { node, display, system, duplicate, side } = this.describe(result);
           const hasGeometry = this.catalog!.index.hasGeometry(node, 'all');
           const matchedOther = display && result.matched.text !== display.text;
-          const flag = nameFlag(display);
           const latin = this.latin ? latinAlongside(this.catalog!, node.id, display) : null;
           return html`<li
             id="${this.uid}-opt-${i}"
@@ -342,14 +327,12 @@ export class AtlasSearch extends LitElement {
             @click=${() => this.choose(result, true)}
           >
             <span class="name" lang=${display?.lang ?? 'en'}
-              >${flag
-                ? html`<span class="unverified">${display!.text}</span><span class="sr-only"> (${nameFlagLabel(flag, s)})</span>`
-                : (display?.text ?? node.id)}${display?.fallback ? html`<span class="tag">${display.lang}</span>` : nothing}${side && duplicate ? html`, ${side}` : nothing}</span
+              >${display?.text ?? node.id}${display?.fallback ? html`<span class="tag">${display.lang}</span>` : nothing}${side && duplicate ? html`, ${side}` : nothing}</span
             >
             ${latin ? html`<span class="latin" lang="la">${latin}</span>` : nothing}
             <span class="meta"
               >${system ? html`<span lang=${system.lang}>${system.text}</span>` : node.system}${matchedOther
-                ? html` · <span lang=${result.matched.lang}>${result.matched.text}</span>${this.matchTag(result)}`
+                ? html` · <span lang=${result.matched.lang}>${result.matched.text}</span>`
                 : nothing}${hasGeometry ? nothing : html` · ${s.noGeometry}`}</span
             >
           </li>`;

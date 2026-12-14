@@ -29,7 +29,7 @@ import type { Lang } from '../schema/index.js';
 import { cssProps } from './css-props.js';
 import type { UiStrings } from './i18n.js';
 import { icons } from './icons.js';
-import { latinAlongside, nameFlag, nameFlagLabel } from './name-flags.js';
+import { latinAlongside } from './name-flags.js';
 import type { DisplayState } from './tree.js';
 
 export type InfoAction =
@@ -208,13 +208,6 @@ export class AtlasInfo extends LitElement {
       font-style: italic;
       font-weight: 400;
       color: var(--_muted, #6b7280);
-    }
-    /* Unreviewed translations and names flagged for correction: a dotted underline, no label. */
-    .unverified {
-      text-decoration: underline dotted;
-      text-decoration-color: var(--_draft-line, #e3a008);
-      text-decoration-thickness: 2px;
-      text-underline-offset: 4px;
     }
     .tag {
       display: inline-block;
@@ -472,7 +465,6 @@ export class AtlasInfo extends LitElement {
     const node = catalog.get(id);
     if (!node) return nothing;
     const display = catalog.names.display(id, this.lang);
-    const flag = nameFlag(display);
     const latin = latinAlongside(catalog, id, display);
     const bodyId = `card-${node.index}`;
     const side = node.side === 'left' || node.side === 'right' ? s.sides[node.side] : null;
@@ -490,10 +482,9 @@ export class AtlasInfo extends LitElement {
                 ? html`<span class="name">${s.quizHiddenMask}</span>`
                 : html`<span class="name" lang=${display?.lang ?? 'en'}>
                     ${sysColor ? html`<span class="sys-dot" aria-hidden="true" ${cssProps({ background: sysColor })}></span>` : nothing}
-                    <span class=${flag ? 'unverified' : ''}>${display?.text ?? s.missingName}</span>
+                    <span>${display?.text ?? s.missingName}</span>
                     ${side ? html`<span class="side">(${side})</span>` : nothing}
                     ${display?.fallback ? html`<span class="tag" title=${s.nameFallback}>${display.lang}</span>` : nothing}
-                    ${flag ? html`<span class="sr-only">, ${nameFlagLabel(flag, s)}</span>` : nothing}
                   </span>
                   ${latin ? html`<span class="latin" lang="la">${latin}</span>` : nothing}`}
             </span>
@@ -546,11 +537,6 @@ export class AtlasInfo extends LitElement {
     const names = catalog.names;
     const s = this.strings;
     const ancestors = catalog.index.ancestors(node).reverse();
-    const asset = catalog.asset(node.entry.asset ?? node.entry.gap?.asset);
-    const issues = catalog.issuesFor(id);
-    // Open issues are notes on the card; what the atlas has corrected goes to the details.
-    const open = issues.filter((issue) => issue.status !== 'resolved');
-    const corrected = issues.filter((issue) => issue.status === 'resolved');
     const hasGeometry = subtreeUnitsForSex(catalog.index, node, 'all', this.sex).length > 0;
     const visible = this.display === 'opaque' || this.display === 'ghost' || this.display === 'mixed';
     const isFaded = this.display === 'ghost';
@@ -558,7 +544,6 @@ export class AtlasInfo extends LitElement {
     const synonyms = names
       .variants(id)
       .filter((v) => (v.lang === this.lang || v.lang === 'la') && v.entry.synonyms?.length);
-    const translationEntry = this.lang === 'es' ? names.entry(id, 'es') : names.entry(id, 'uk');
     const sysName = names.label(node.system, this.lang);
     const sideText = node.side ? s.sides[node.side] : null;
     const attachments = findMuscleAttachments(catalog, node);
@@ -661,38 +646,17 @@ export class AtlasInfo extends LitElement {
         : !hasGeometry
           ? html`<p class="note">${s.noGeometry}</p>`
           : nothing}
-      ${open.map((issue) => html`<p class="note" role="note">${issue.text[noteLang] ?? issue.text.en ?? issue.text.uk}</p>`)}
-      <details>
-        <summary>${icons.chevronRight}${s.details}</summary>
-        <dl>
-          ${synonyms.length
-            ? html`<div>
+      ${synonyms.length
+        ? html`<details>
+            <summary>${icons.chevronRight}${s.synonyms}</summary>
+            <dl>
+              <div>
                 <dt>${s.synonyms}</dt>
                 ${synonyms.map((v) => html`<dd lang=${v.lang}>${v.entry.synonyms!.join(', ')}</dd>`)}
-              </div>`
-            : nothing}
-          ${asset
-            ? html`<div>
-                <dt>${s.source}</dt>
-                <dd>
-                  ${asset.title}${node.entry.source?.object ? html` (<span lang="en">${node.entry.source.object}</span>)` : nothing}.
-                  <a href=${asset.license.url} target="_blank" rel="noopener noreferrer">${asset.license.id}</a>
-                </dd>
-              </div>`
-            : nothing}
-          ${corrected.length
-            ? html`<div class="corrected">
-                <dt>${s.corrected}</dt>
-                ${corrected.map((issue) => html`<dd>${issue.text[noteLang] ?? issue.text.en ?? issue.text.uk}</dd>`)}
-              </div>`
-            : nothing}
-          <div>
-            <dt>${s.review}</dt>
-            <dd>${s.anatomyReview}: ${s.reviewStatus[node.entry.review.status]}</dd>
-            ${translationEntry ? html`<dd>${s.translationReview}: ${s.reviewStatus[translationEntry.status]}</dd>` : nothing}
-          </div>
-        </dl>
-      </details>
+              </div>
+            </dl>
+          </details>`
+        : nothing}
     </div>`;
   }
 }

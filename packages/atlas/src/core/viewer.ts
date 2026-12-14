@@ -1025,6 +1025,28 @@ export class AtlasViewer {
     this.renderer?.rig.zoomBy(factor);
   }
 
+  /** Projects each requested visible structure's 3D center into canvas pixel coordinates. */
+  projectStructures(ids: string[]): { id: string; x: number; y: number; visible: boolean }[] {
+    if (!this.renderer || ids.length === 0) return [];
+    const out: { id: string; x: number; y: number; visible: boolean }[] = [];
+    const center = new Vector3();
+    for (const id of ids) {
+      if (!this.catalog.get(id)) continue;
+      const box = this.boundsOf([id]);
+      if (box.isEmpty()) continue;
+      box.getCenter(center);
+      const pt = this.renderer.projectWorldPoint(center);
+      if (pt) out.push({ id, ...pt });
+    }
+    return out;
+  }
+
+  /** Renders and captures the 3D scene as a PNG data URL (optionally transparent). */
+  capturePng(options: { transparent?: boolean } = {}): string | null {
+    this.assertAlive();
+    return this.renderer?.capturePngDataUrl(options) ?? null;
+  }
+
   /** Switches the quality level; camera, visibility and selection are kept. */
   async setQuality(quality: Quality): Promise<OperationResult> {
     this.assertAlive();

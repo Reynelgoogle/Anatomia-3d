@@ -300,8 +300,7 @@ export const elementStyles = css`
     align-items: center;
     gap: 8px;
     min-width: 0;
-    /* 64px with the border, as the Svitylo navbar. */
-    min-height: calc(64px + env(safe-area-inset-top));
+    min-height: calc(56px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
     background: var(--_surface);
     border-bottom: 1px solid var(--_line);
@@ -316,6 +315,9 @@ export const elementStyles = css`
     align-items: center;
     gap: 4px;
     margin-left: auto;
+  }
+  .actions ::slotted(*) {
+    flex: none;
   }
   .panel-toggle {
     position: relative;
@@ -463,7 +465,75 @@ export const elementStyles = css`
       max-width: 78px;
     }
   }
-  .sex-switch {
+  .sex-toggle {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    width: 72px;
+    height: 36px;
+    padding: 3px;
+    border: 1px solid var(--_line);
+    border-radius: 999px;
+    background: var(--_surface-2);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .sex-toggle:hover {
+    border-color: var(--_line-strong);
+  }
+  .sex-toggle:focus-visible {
+    outline: 2px solid var(--_primary);
+    outline-offset: 2px;
+  }
+  .sex-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 32px;
+    height: 28px;
+    border-radius: 999px;
+    background: #1d6feb;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+  }
+  .sex-toggle[data-sex='female'] .sex-toggle-thumb {
+    transform: translateX(32px);
+    background: #c81e62;
+  }
+  .sex-toggle-opt {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 28px;
+    color: var(--_text-2);
+    transition: color 0.15s ease;
+  }
+  .sex-toggle-opt[data-active='true'] {
+    color: #ffffff;
+  }
+  .sex-toggle-opt .icon {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.1;
+  }
+  .sex-field-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+  }
+  .sex-state-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--_text-2);
+  }
+  .seg-switch {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -472,7 +542,7 @@ export const elementStyles = css`
     border-radius: var(--_radius);
     background: var(--_surface-2);
   }
-  .sex-btn {
+  .seg-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -490,28 +560,19 @@ export const elementStyles = css`
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease;
   }
-  .sex-btn .icon {
-    width: 15px;
-    height: 15px;
-  }
-  .sex-btn:hover {
+  .seg-btn:hover {
     background: var(--_surface-3);
     color: var(--_text);
   }
-  .sex-btn[aria-pressed='true'] {
+  .seg-btn[aria-pressed='true'] {
     background: var(--_soft);
     color: var(--_on-soft);
     font-weight: 600;
   }
-  .sex-switch.settings-sex {
-    flex: none;
-  }
-  @container (max-width: 640px) {
-    header.bar .sex-btn {
-      padding: 0 7px;
-    }
-    header.bar .sex-btn-label {
-      display: none;
+  @media (prefers-reduced-motion: reduce) {
+    .sex-toggle-thumb,
+    .sex-toggle-opt {
+      transition: none;
     }
   }
   /* A checkbox drawn as a switch (role="switch"). */
@@ -618,26 +679,6 @@ export const elementStyles = css`
   .status-line .icon {
     width: 18px;
     height: 18px;
-  }
-  .panel-notice {
-    flex: none;
-    margin: 0 4px;
-    padding-top: 8px;
-    border-top: 1px solid var(--_line);
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--_muted);
-  }
-  .panel-notice .legend {
-    display: block;
-    margin-top: 4px;
-  }
-  .panel-notice .sample {
-    color: var(--_text);
-    text-decoration: underline dotted;
-    text-decoration-color: var(--_draft-line);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
   }
   .resize-handle {
     position: absolute;
@@ -824,12 +865,6 @@ export const elementStyles = css`
     color: #eaeaea;
   }
 
-  /*
-   * Camera bar: views, zoom, overall view and the transparency of the surroundings — a frosted pill at
-   * the bottom centre of the scene. Two equal spacers centre it; the right one never gets
-   * narrower than the logo, so on a medium scene the pill slides left just enough to clear it,
-   * and on a narrow one its text labels shorten. Menus open above it, centred on the scene.
-   */
   .scene-controls {
     position: absolute;
     left: max(16px, env(safe-area-inset-left));
@@ -843,10 +878,6 @@ export const elementStyles = css`
   .scene-controls::after {
     content: '';
     flex: 1 1 0;
-  }
-  /* The logo (111px wide) and a gap. */
-  .scene-controls::after {
-    min-width: 123px;
   }
   .pill {
     flex: 0 1 auto;
@@ -1047,57 +1078,6 @@ export const elementStyles = css`
       right: max(12px, env(safe-area-inset-right));
       bottom: max(12px, env(safe-area-inset-bottom));
     }
-    .scene-controls::after {
-      min-width: 119px;
-    }
-  }
-
-  /*
-   * Mandatory attribution: always rendered, on top of the scene, not configurable (only the open
-   * settings menu of narrow layouts covers the mark in the top corner, as the owner decided).
-   */
-  a.brand {
-    position: absolute;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
-    z-index: 2147483000;
-    display: inline-flex;
-    align-items: center;
-    height: 38px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: #ffffff;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    text-decoration: none;
-  }
-  a.brand svg {
-    display: block;
-    width: 83px;
-    height: 24px;
-  }
-  a.brand:focus-visible {
-    outline: 3px solid #a8c3ff;
-    outline-offset: 2px;
-  }
-  /* Narrow layouts of the full atlas: the mark alone, in the top corner of the scene. */
-  a.brand[data-short] {
-    top: 12px;
-    right: max(12px, env(safe-area-inset-right));
-    bottom: auto;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-  }
-  a.brand[data-short] svg {
-    width: 26px;
-    height: 26px;
-  }
-  .stage[data-short-logo] > .status {
-    right: calc(max(12px, env(safe-area-inset-right)) + 48px);
   }
   /*
    * Narrow layouts: the surroundings level at the end of the camera bar, in the same block, where
@@ -1172,13 +1152,6 @@ export const elementStyles = css`
   .level-bar[data-explicit] .stepper-level {
     color: #8fb0ff;
   }
-  @container stage (max-width: 540px) {
-    a.brand {
-      right: max(12px, env(safe-area-inset-right));
-      bottom: max(12px, env(safe-area-inset-bottom));
-    }
-  }
-
   /* ------------------------------------------------------------------ right panel */
   aside.info {
     grid-column: 3;
@@ -1187,6 +1160,7 @@ export const elementStyles = css`
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
     padding: 16px 16px max(16px, env(safe-area-inset-bottom));
     background: var(--_surface);
     border-left: 1px solid var(--_line);
@@ -1583,12 +1557,11 @@ export const elementStyles = css`
   :host([layout='embed']:not([data-expanded])) .systems-dock,
   :host([layout='embed']:not([data-expanded])) .compass-hud,
   :host([layout='embed']:not([data-expanded])) .hover-hud,
-  :host([layout='embed']:not([data-expanded])) .quiz-banner {
+  :host([layout='embed']:not([data-expanded])) .quiz-banner,
+  :host([layout='embed']:not([data-expanded])) .labels3d-layer,
+  :host([layout='embed']:not([data-expanded])) .draw-canvas,
+  :host([layout='embed']:not([data-expanded])) .draw-toolbar {
     display: none;
-  }
-  :host([layout='embed']:not([data-expanded])) a.brand {
-    right: 12px;
-    bottom: 12px;
   }
   .embed-bar {
     position: absolute;
@@ -1686,31 +1659,38 @@ export const elementStyles = css`
   .panel-tabs {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
     padding: 3px;
     border-radius: 10px;
     background: var(--_surface-3);
     border: 1px solid var(--_line);
   }
   .panel-tab {
-    display: inline-flex;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    min-height: 30px;
-    padding: 0 6px;
+    gap: 2px;
+    min-height: 40px;
+    padding: 4px 2px;
     border: 0;
     border-radius: 7px;
     background: transparent;
     color: var(--_muted);
-    font-size: 12.5px;
+    font-size: 10.5px;
     font-weight: 500;
+    line-height: 1.1;
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
     transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .panel-tab > span:first-of-type {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .panel-tab:hover {
     color: var(--_text);
@@ -1722,20 +1702,24 @@ export const elementStyles = css`
     box-shadow: var(--_shadow);
   }
   .panel-tab .icon {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
   }
   .panel-tab-count {
-    font-size: 11px;
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 9.5px;
     font-variant-numeric: tabular-nums;
     color: var(--_primary);
-    font-weight: 600;
+    font-weight: 700;
   }
   .panel-subview {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1995,10 +1979,12 @@ export const elementStyles = css`
     left: 12px;
     z-index: 4;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
+    max-width: calc(100cqw - 104px);
     padding: 4px;
-    border-radius: 999px;
+    border-radius: 18px;
     pointer-events: auto;
   }
   .studio-btn {
@@ -2191,12 +2177,6 @@ export const elementStyles = css`
     place-items: center;
     pointer-events: auto;
   }
-  .stage[data-short-logo] > .compass-hud {
-    top: 60px;
-    right: 12px;
-    width: 60px;
-    height: 60px;
-  }
   .compass-ring {
     position: relative;
     width: 100%;
@@ -2306,6 +2286,517 @@ export const elementStyles = css`
       max-width: calc(100cqw - 96px);
     }
   }
+
+  /* ------------------------------------------------------------------ visual systems & parts explorer */
+  .systems-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sys-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--_line);
+    border-radius: 10px;
+    background: var(--_surface-2);
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .sys-card[data-active='true'] {
+    border-color: var(--_primary);
+    background: var(--_surface);
+  }
+  .sys-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .sys-card-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: var(--_surface-3);
+    color: inherit;
+    cursor: pointer;
+  }
+  .sys-card-icon .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .sys-card-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .sys-mini-btn {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--_muted);
+    cursor: pointer;
+  }
+  .sys-mini-btn:hover {
+    background: var(--_surface-3);
+    color: var(--_text);
+  }
+  .sys-mini-btn[data-active='true'] {
+    color: var(--_primary);
+  }
+  .sys-mini-btn .icon {
+    width: 15px;
+    height: 15px;
+  }
+  .sys-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+  }
+  .sys-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--_text);
+  }
+  .sys-card-meta {
+    font-size: 11.5px;
+    color: var(--_muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .regions-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--_line);
+  }
+  .regions-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--_text-2);
+  }
+  .regions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .region-btn {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--_line);
+    border-radius: 8px;
+    background: var(--_surface-2);
+    color: var(--_text);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+  .region-btn:hover {
+    background: var(--_surface-3);
+    border-color: var(--_line-strong);
+  }
+
+  /* ------------------------------------------------------------------ system parts drill-down */
+  .sys-browser-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--_line);
+  }
+  .sys-browser-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .sys-browser-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sys-browser-title-row h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sys-browser-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sys-filter-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--_line-strong);
+    border-radius: 8px;
+    background: var(--_surface);
+    color: var(--_text);
+    font-size: 13px;
+  }
+  .parts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .part-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px;
+    border: 1px solid var(--_line);
+    border-radius: 8px;
+    background: var(--_surface-2);
+  }
+  .part-row:hover {
+    background: var(--_surface-3);
+  }
+  .part-go {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: var(--_text);
+    cursor: pointer;
+  }
+  .part-name {
+    font-size: 13px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .part-meta {
+    font-size: 11px;
+    color: var(--_muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ------------------------------------------------------------------ tree toolbar & depth peel popover */
+  .tree-toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 2px 4px;
+  }
+  .tree-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--_line);
+    border-radius: 7px;
+    background: var(--_surface-2);
+    color: var(--_text-2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .tree-filter-btn[aria-pressed='true'] {
+    background: var(--_soft);
+    border-color: var(--_primary);
+    color: var(--_on-soft);
+    font-weight: 600;
+  }
+  .tree-filter-btn .icon {
+    width: 13px;
+    height: 13px;
+  }
+  .depth-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 12;
+    width: min(260px, calc(100cqw - 24px));
+    padding: 8px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color-scheme: dark;
+  }
+  .depth-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #e5e7eb;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  .depth-opt:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .depth-opt[aria-pressed='true'] {
+    background: #3977ff;
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  /* ------------------------------------------------------------------ dock quick action menu */
+  .dock-menu {
+    position: absolute;
+    left: calc(100% + 10px);
+    z-index: 7;
+    min-width: 170px;
+    padding: 6px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .dock-menu-title {
+    padding: 4px 8px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #9ca3af;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 2px;
+  }
+  .dock-menu-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #f3f4f6;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dock-menu-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  /* ------------------------------------------------------------------ saved views tab */
+  .views-save-form {
+    display: flex;
+    gap: 6px;
+  }
+  .views-save-form input {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--_line-strong);
+    border-radius: 8px;
+    background: var(--_surface);
+    color: var(--_text);
+    font-size: 13px;
+  }
+  .views-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .view-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--_line);
+    border-radius: 10px;
+    background: var(--_surface-2);
+  }
+  .view-card-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .view-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--_text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .view-card-meta {
+    font-size: 11.5px;
+    color: var(--_muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .view-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+
+  /* ------------------------------------------------------------------ 3D floating labels overlay */
+  .labels3d-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .labels3d-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .label3d-pin {
+    position: absolute;
+    transform: translate(12px, -50%);
+    max-width: 185px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(14, 19, 32, 0.88);
+    color: #f9fafb;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+  }
+  .label3d-pin[data-selected='true'] {
+    border-color: #60a5fa;
+    background: rgba(29, 78, 216, 0.92);
+    color: #ffffff;
+  }
+
+  /* ------------------------------------------------------------------ 2D whiteboard annotation layer */
+  .draw-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .draw-canvas[data-active='true'] {
+    pointer-events: auto;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .draw-toolbar {
+    position: absolute;
+    top: 60px;
+    left: 12px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 12px;
+    pointer-events: auto;
+  }
+  .color-swatch {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .color-swatch[aria-pressed='true'] {
+    border-color: #ffffff;
+    transform: scale(1.14);
+  }
+
+  /* ------------------------------------------------------------------ snapshot modal */
+  dialog.snapshot-dialog {
+    width: min(460px, calc(100vw - 24px));
+    padding: 0;
+    border: 1px solid var(--_line);
+    border-radius: 14px;
+    background: var(--_surface);
+    color: var(--_text);
+    box-shadow: var(--_shadow-lg);
+  }
+  dialog.snapshot-dialog::backdrop {
+    background: rgba(8, 12, 22, 0.72);
+  }
+  .snapshot-preview-wrap {
+    display: grid;
+    place-items: center;
+    min-height: 180px;
+    max-height: 260px;
+    overflow: hidden;
+    border: 1px solid var(--_line);
+    border-radius: 10px;
+    background:
+      linear-gradient(45deg, var(--_surface-3) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--_surface-3) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--_surface-3) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--_surface-3) 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .snapshot-preview-wrap img {
+    max-width: 100%;
+    max-height: 256px;
+    object-fit: contain;
+    display: block;
+  }
+  .snapshot-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
   @container stage (max-width: 540px) {
     .hover-hud {
       display: none;
@@ -2318,7 +2809,9 @@ export const elementStyles = css`
     .studio-btn,
     .dock-btn,
     .dock-tip,
-    .compass-axis {
+    .compass-axis,
+    .sys-card,
+    .region-btn {
       transition: none;
     }
   }

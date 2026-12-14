@@ -25,6 +25,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, defaultClientConditions, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const fixtures = join(repoRoot, 'test/fixtures/anatomy-data');
@@ -63,7 +64,58 @@ export default defineConfig({
     // Use the library sources directly inside the workspace.
     conditions: ['source', ...defaultClientConditions],
   },
-  plugins: [fixtureData()],
+  plugins: [
+    fixtureData(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+      manifest: {
+        id: '/',
+        name: 'Atlas 3D de Anatomía Humana',
+        short_name: 'Atlas 3D',
+        description: 'Atlas interactivo 3D de anatomía humana con modelos descargables y funcionamiento completo sin conexión.',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        theme_color: '#0e1320',
+        background_color: '#0e1320',
+        icons: [
+          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['**/anatomy-data/**'],
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/anatomy-data/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'svitylo-anatomy-data-v1',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+        ],
+      },
+      devOptions: {
+        enabled: true,
+        type: 'module',
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
   server: { host: '0.0.0.0', port: 3000, strictPort: true, allowedHosts: true },
   preview: { host: '0.0.0.0', port: 3000, strictPort: true, allowedHosts: true },
   build: {

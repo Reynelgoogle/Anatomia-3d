@@ -142,9 +142,11 @@ export class AtlasRenderer {
   private lastFrameMs = 0;
   private frameTimes: number[] = [];
   private clipBox: Box3 | null = null;
+  private backgroundColor: string;
 
   constructor(private readonly options: RendererOptions) {
     this.quality = options.quality;
+    this.backgroundColor = options.background;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'svitylo-anatomy-canvas';
     this.canvas.style.display = 'block';
@@ -158,7 +160,7 @@ export class AtlasRenderer {
       this.renderer = new WebGLRenderer({
         canvas: this.canvas,
         antialias: true,
-        alpha: false,
+        alpha: true,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: false,
       });
@@ -218,6 +220,7 @@ export class AtlasRenderer {
   }
 
   setBackground(color: string): void {
+    this.backgroundColor = color;
     this.renderer.setClearColor(new Color(color), 1);
     this.requestRender();
   }
@@ -416,6 +419,40 @@ export class AtlasRenderer {
     if (this.disposed || this.contextLost) return;
     this.rig.update(performance.now());
     this.render();
+  }
+
+  /** Projects a world-space point into CSS pixel coordinates inside the canvas container. */
+  projectWorldPoint(world: Vector3): { x: number; y: number; visible: boolean } | null {
+    if (this.disposed || this.contextLost) return null;
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (w <= 0 || h <= 0) return null;
+    this.rig.camera.updateMatrixWorld();
+    const ndc = _v.copy(world).project(this.rig.camera);
+    const visible = Number.isFinite(ndc.x) && Number.isFinite(ndc.y) && ndc.z >= -1 && ndc.z <= 1;
+    return {
+      x: (ndc.x * 0.5 + 0.5) * w,
+      y: (-ndc.y * 0.5 + 0.5) * h,
+      visible,
+    };
+  }
+
+  /** Renders a fresh frame and returns a PNG data URL (optionally with transparent background). */
+  capturePngDataUrl(options: { transparent?: boolean } = {}): string | null {
+    if (this.disposed || this.contextLost) return null;
+    const transparent = Boolean(options.transparent);
+    if (transparent) this.renderer.setClearColor(new Color(0x000000), 0);
+    this.renderNow();
+    let url: string | null = null;
+    try {
+      url = this.canvas.toDataURL('image/png');
+    } finally {
+      if (transparent) {
+        this.renderer.setClearColor(new Color(this.backgroundColor), 1);
+        this.renderNow();
+      }
+    }
+    return url;
   }
 
   /** CPU time spent in the last frames (submission only; GPU time is not measurable here). */

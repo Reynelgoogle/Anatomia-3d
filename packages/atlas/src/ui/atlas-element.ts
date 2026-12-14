@@ -21,7 +21,7 @@
  * All Rights Reserved.
  * Contributor(s): see the source history and accompanying copyright notices.
  */
-import { LitElement, html, nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { LitElement, html, nothing, svg, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { cssProps } from './css-props.js';
 import dataPackage from '@authorod/svitylo-3d-anatomy-data/package.json' with { type: 'json' };
@@ -39,12 +39,25 @@ import {
   type Quality,
   type ViewState,
 } from '../schema/index.js';
-import { SVITYLO_NAME, SVITYLO_URL, logo, logoMark } from './branding.js';
 import { resolveStrings, type UiLang, type UiStrings } from './i18n.js';
-import { icons } from './icons.js';
+import { SYSTEM_ICONS, icons } from './icons.js';
 import { latinAlongside } from './name-flags.js';
 import { defineAtlasInfo, type InfoAction } from './info.js';
-import { defineAtlasSearch } from './search.js';
+import {
+  BODY_REGIONS,
+  DEPTH_LAYERS,
+  DRAW_COLORS,
+  renderStrokesToContext,
+  staggerProjectedLabels,
+  type BodyRegionPreset,
+  type DepthLayerPreset,
+  type DrawStroke,
+  type DrawTool,
+  type ProjectedLabelItem,
+  type RawProjectedPoint,
+  type SavedAnatomyView,
+} from './presets.js';
+import { defineAtlasSearch, type AtlasSearch } from './search.js';
 import { embedLimits, registerEmbed, sharedCatalog, touchEmbed, unregisterEmbed, type ActiveEmbed } from './shared.js';
 import { elementStyles } from './styles.js';
 import { defineAtlasTree, type AtlasTree, type DisplayState, type LoadState, type TreeStateProvider } from './tree.js';
@@ -58,8 +71,15 @@ const MAIN_LANGS = ['uk', 'en', 'es'] as const;
 
 const isUiLang = (value: unknown): value is UiLang => value === 'uk' || value === 'en' || value === 'es';
 
-type PanelTab = 'tree' | 'pins' | 'quiz';
+type PanelTab = 'systems' | 'tree' | 'pins' | 'views' | 'quiz';
 type QuizMode = 'identify' | 'locate';
+
+interface SnapshotState {
+  open: boolean;
+  transparent: boolean;
+  includeOverlays: boolean;
+  dataUrl: string | null;
+}
 
 interface QuizState {
   active: boolean;
@@ -79,20 +99,10 @@ interface QuizState {
 }
 
 const BOOKMARKS_KEY = 'svitylo.anatomy.bookmarks.v1';
+const SAVED_VIEWS_KEY = 'svitylo.anatomy.views.v1';
 const QUIZ_STATS_KEY = 'svitylo.anatomy.quiz.v1';
+const THEME_KEY = 'svitylo.anatomy.theme.v1';
 const QUICK_SYSTEM_IDS = ['skeletal', 'muscular', 'cardiovascular', 'nervous', 'visceral', 'joints'] as const;
-
-const SYSTEM_ICONS: Record<string, SVGTemplateResult> = {
-  regions: icons.sysRegions,
-  muscular: icons.sysMuscular,
-  skeletal: icons.sysSkeletal,
-  joints: icons.sysJoints,
-  cardiovascular: icons.sysCardio,
-  visceral: icons.sysVisceral,
-  nervous: icons.sysNervous,
-  lymphoid: icons.sysLymphoid,
-  insertions: icons.sysInsertions,
-};
 
 function readStorageJson<T>(key: string, fallback: T): T {
   try {
@@ -219,6 +229,22 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     cameraDir: { state: true },
     bookmarks: { state: true },
     quiz: { state: true },
+    browsedSystem: { state: true },
+    browsedGroupId: { state: true },
+    sysFilter: { state: true },
+    treeVisibleOnly: { state: true },
+    depthOpen: { state: true },
+    depthLevel: { state: true },
+    dockMenuSystemId: { state: true },
+    savedViews: { state: true },
+    newViewName: { state: true },
+    labels3dEnabled: { state: true },
+    projectedLabels: { state: true },
+    drawActive: { state: true },
+    drawTool: { state: true },
+    drawColor: { state: true },
+    drawStrokes: { state: true },
+    snapshotState: { state: true },
   };
 
   static override styles = elementStyles;
@@ -309,6 +335,22 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   declare cameraDir: [number, number, number];
   declare bookmarks: string[];
   declare quiz: QuizState;
+  declare browsedSystem: string | null;
+  declare browsedGroupId: string | null;
+  declare sysFilter: string;
+  declare treeVisibleOnly: boolean;
+  declare depthOpen: boolean;
+  declare depthLevel: DepthLayerPreset['id'];
+  declare dockMenuSystemId: string | null;
+  declare savedViews: SavedAnatomyView[];
+  declare newViewName: string;
+  declare labels3dEnabled: boolean;
+  declare projectedLabels: ProjectedLabelItem[];
+  declare drawActive: boolean;
+  declare drawTool: DrawTool;
+  declare drawColor: string;
+  declare drawStrokes: DrawStroke[];
+  declare snapshotState: SnapshotState | null;
 
   private catalogValue: AtlasCatalog | null = null;
   private viewerValue: AtlasViewer | null = null;
@@ -354,7 +396,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     this.transparencyOpen = false;
     this.currentView = null;
     this.narrow = false;
-    this.panelTab = 'tree';
+    this.panelTab = 'systems';
     this.interactionMode = 'select';
     this.clipOpen = false;
     this.clipRange = { x: [0, 1], y: [0, 1], z: [0, 1] };
@@ -362,6 +404,28 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     this.cameraDir = [0, 0, 1];
     const savedPins = readStorageJson<unknown>(BOOKMARKS_KEY, []);
     this.bookmarks = Array.isArray(savedPins) ? savedPins.filter((v): v is string => typeof v === 'string') : [];
+    const rawViews = readStorageJson<unknown>(SAVED_VIEWS_KEY, []);
+    this.savedViews = Array.isArray(rawViews)
+      ? rawViews.filter(
+          (v): v is SavedAnatomyView =>
+            Boolean(v && typeof v === 'object' && typeof (v as SavedAnatomyView).id === 'string' && typeof (v as SavedAnatomyView).name === 'string' && (v as SavedAnatomyView).state),
+        )
+      : [];
+    this.newViewName = '';
+    this.browsedSystem = null;
+    this.browsedGroupId = null;
+    this.sysFilter = '';
+    this.treeVisibleOnly = false;
+    this.depthOpen = false;
+    this.depthLevel = 'full';
+    this.dockMenuSystemId = null;
+    this.labels3dEnabled = false;
+    this.projectedLabels = [];
+    this.drawActive = false;
+    this.drawTool = 'pen';
+    this.drawColor = DRAW_COLORS[0];
+    this.drawStrokes = [];
+    this.snapshotState = null;
     const savedQuiz = readStorageJson<{ correct?: number; total?: number; bestStreak?: number }>(QUIZ_STATS_KEY, {});
     this.quiz = {
       active: false,
@@ -555,6 +619,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
     document.addEventListener('keydown', this.onDocumentKeyDown);
     document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
+    if (!this.theme) {
+      const savedTheme = readStorageJson<string | null>(THEME_KEY, null);
+      if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'auto') {
+        this.applyTheme(savedTheme, false);
+      }
+    }
     this.sizeObserver ??= typeof ResizeObserver === 'function' ? new ResizeObserver(this.onResize) : null;
     this.sizeObserver?.observe(this);
     this.addEventListener('pointerdown', this.onHostPointerDown);
@@ -574,9 +644,17 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     }, 0);
   }
 
+  private labelRaf = 0;
+  private activeDrawStroke: { tool: DrawTool; color: string; points: { x: number; y: number }[]; pointerId: number } | null = null;
+
   /** Disposes the viewer and stops loading; its view is kept for the next start. */
   private disposeViewer() {
     this.session++;
+    if (this.labelRaf) {
+      cancelAnimationFrame(this.labelRaf);
+      this.labelRaf = 0;
+    }
+    this.activeDrawStroke = null;
     if (this.viewerValue) this.savedState = this.viewerValue.getState();
     this.abort?.abort();
     this.abort = null;
@@ -640,6 +718,16 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     }
   }
 
+  private get currentThemeMode(): 'auto' | 'light' | 'dark' {
+    return this.theme === 'light' || this.theme === 'dark' ? this.theme : 'auto';
+  }
+
+  private applyTheme(mode: 'auto' | 'light' | 'dark', persist = true) {
+    this.theme = mode === 'auto' ? null : mode;
+    if (persist) writeStorageJson(THEME_KEY, mode);
+    this.emitDom('theme', { theme: mode });
+  }
+
   private get uiLanguage(): UiLang {
     return this.currentUi;
   }
@@ -686,12 +774,16 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       this.narrow = narrow;
       this.settingsOpen = false;
       this.transparencyOpen = false;
+      this.depthOpen = false;
+      this.dockMenuSystemId = null;
     }
+    this.scheduleLabelProjection();
+    this.redrawDrawCanvas();
   };
 
   /** Clicks outside an open menu close it. */
   private readonly onDocumentPointerDown = (e: PointerEvent) => {
-    if (!this.settingsOpen && !this.viewsOpen && !this.transparencyOpen && !this.clipOpen) return;
+    if (!this.settingsOpen && !this.viewsOpen && !this.transparencyOpen && !this.clipOpen && !this.depthOpen && !this.dockMenuSystemId) return;
     const path = e.composedPath();
     const inside = (selector: string) => {
       const el = this.renderRoot.querySelector(selector);
@@ -701,6 +793,8 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     if (this.viewsOpen && !inside('.views-button') && !inside('.views-popover')) this.viewsOpen = false;
     if (this.transparencyOpen && !inside('.transparency-button') && !inside('.transparency-popover')) this.transparencyOpen = false;
     if (this.clipOpen && !inside('.clip-button') && !inside('.clip-popover')) this.clipOpen = false;
+    if (this.depthOpen && !inside('.depth-button') && !inside('.depth-popover')) this.depthOpen = false;
+    if (this.dockMenuSystemId && !inside('.systems-dock')) this.dockMenuSystemId = null;
   };
 
   private async initialise() {
@@ -838,10 +932,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         if (this.quiz.active && this.quiz.mode === 'locate' && !this.quiz.answered && e.source === 'pointer' && e.ids.length) {
           this.handleQuizLocateClick(e.ids[e.ids.length - 1]!);
         }
+        this.scheduleLabelProjection();
       }),
       viewer.on('visibility', () => {
         this.clipRange = viewer.clipRange;
         this.revision++;
+        this.scheduleLabelProjection();
       }),
       viewer.on('surroundings', (e) => {
         this.revision++;
@@ -853,10 +949,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         } else if (e.level !== null && (e.level !== before?.level || e.levels.length !== before.levels.length)) {
           this.announce(`${s.surroundingsLevelOf(e.level, e.levels.length)}: ${this.levelName(e.level, e.levels)}`);
         }
+        this.scheduleLabelProjection();
       }),
       viewer.on('progress', (p) => {
         this.progress = p;
         if (p.phase === 'complete' || p.phase === 'loading') this.revision++;
+        if (p.phase === 'complete') this.scheduleLabelProjection();
       }),
       viewer.on('error', (e) => {
         if (e.code === 'CONTEXT_LOST') {
@@ -875,6 +973,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         const view = viewer.currentView;
         if (view !== this.currentView) this.currentView = view;
         this.cameraDir = viewer.viewDirection();
+        this.scheduleLabelProjection();
       }),
       viewer.on('lang', (l) => {
         if (l.lang === 'la') {
@@ -885,11 +984,13 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         this.currentLang = l.lang;
         this.currentLatin = l.latin;
         this.followUi(l.lang);
+        this.scheduleLabelProjection();
       }),
       viewer.on('sex', (ev) => {
         if (this.currentSex !== ev.sex) this.currentSex = ev.sex;
         if (this.sex !== ev.sex) this.sex = ev.sex;
         this.revision++;
+        this.scheduleLabelProjection();
       }),
     );
     this.revision++;
@@ -1026,6 +1127,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const next = this.bookmarks.includes(id) ? this.bookmarks.filter((b) => b !== id) : [id, ...this.bookmarks];
     this.bookmarks = next;
     writeStorageJson(BOOKMARKS_KEY, next);
+    this.scheduleLabelProjection();
   }
 
   private onInfoAction(e: CustomEvent<{ action: InfoAction; id: string; relatedIds?: string[] }>) {
@@ -1129,10 +1231,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  private openSources() {
-    (this.renderRoot.querySelector('dialog.sources') as HTMLDialogElement | null)?.showModal();
-  }
-
   private async toggleFullscreen() {
     if (this.fullscreen) {
       if (document.fullscreenElement === this) await document.exitFullscreen().catch(() => undefined);
@@ -1161,33 +1259,74 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   };
 
   private readonly onDocumentKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && (this.settingsOpen || this.viewsOpen || this.transparencyOpen || this.clipOpen)) {
+    if (e.key === 'Escape' && (this.settingsOpen || this.viewsOpen || this.transparencyOpen || this.clipOpen || this.depthOpen || this.dockMenuSystemId)) {
       const button = this.settingsOpen
         ? '.settings-button'
         : this.viewsOpen
           ? '.views-button'
           : this.transparencyOpen
             ? '.transparency-button'
-            : '.clip-button';
+            : this.depthOpen
+              ? '.depth-button'
+              : '.clip-button';
       this.settingsOpen = false;
       this.viewsOpen = false;
       this.transparencyOpen = false;
       this.clipOpen = false;
+      this.depthOpen = false;
+      this.dockMenuSystemId = null;
       (this.renderRoot.querySelector(button) as HTMLElement | null)?.focus();
+      return;
+    }
+    if (e.key === 'Escape' && this.drawActive) {
+      this.drawActive = false;
       return;
     }
     if (e.key === 'Escape' && this.hasAttribute('data-pseudo-fullscreen')) {
       this.removeAttribute('data-pseudo-fullscreen');
       this.fullscreen = false;
       this.expanded = false;
+      return;
+    }
+    const target = e.composedPath()[0] as HTMLElement | undefined;
+    const inEditable =
+      target &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+    if (!inEditable && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      (this.renderRoot.querySelector('svitylo-anatomy-search') as AtlasSearch | null)?.focus();
+      return;
+    }
+    if (!inEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '/') {
+        e.preventDefault();
+        (this.renderRoot.querySelector('svitylo-anatomy-search') as AtlasSearch | null)?.focus();
+      } else if (e.key === '1' && this.viewerValue) {
+        this.setInteractionMode('select');
+      } else if (e.key === '2' && this.viewerValue) {
+        this.setInteractionMode('fade');
+      } else if (e.key === '3' && this.viewerValue) {
+        this.setInteractionMode('hide');
+      }
+    } else if (!inEditable && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && this.viewerValue?.canUndoDissect) {
+      e.preventDefault();
+      this.viewerValue.undoDissect({ source: 'ui' });
+      this.revision++;
     }
   };
 
   private togglePanel(open = !this.panelOpen) {
     this.panelOpen = open;
     void this.updateComplete.then(() => {
-      if (open) (this.renderRoot.querySelector('svitylo-anatomy-tree') as AtlasTree | null)?.focus();
-      else (this.renderRoot.querySelector('.menu-button') as HTMLElement | null)?.focus();
+      if (open) {
+        const target =
+          this.panelTab === 'tree'
+            ? (this.renderRoot.querySelector('svitylo-anatomy-tree') as AtlasTree | null)
+            : (this.renderRoot.querySelector('.panel-tab[aria-selected="true"]') as HTMLElement | null);
+        target?.focus();
+      } else {
+        (this.renderRoot.querySelector('.menu-button') as HTMLElement | null)?.focus();
+      }
     });
   }
 
@@ -1535,58 +1674,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     </aside>`;
   }
 
-  private renderSources() {
-    const catalog = this.catalogValue;
-    const s = this.text;
-    const uiLang = this.uiLanguage;
-    return html`<dialog class="sources" aria-labelledby="sources-title">
-      <div class="dialog-head">
-        <h2 id="sources-title">${s.sourcesTitle}</h2>
-        <button class="btn icon-only" aria-label=${s.close} @click=${(e: Event) => ((e.target as HTMLElement).closest('dialog') as HTMLDialogElement).close()}>
-          ${icons.close}
-        </button>
-      </div>
-      <div class="dialog-body">
-        <p>${s.sourcesIntro}</p>
-        ${catalog
-          ? html`<p class="muted">${catalog.manifest.notices.review[uiLang] ?? catalog.manifest.notices.review.en}</p>
-              ${catalog.manifest.notices.data ? html`<p class="muted">${catalog.manifest.notices.data[uiLang] ?? catalog.manifest.notices.data.en}</p>` : nothing}
-              ${catalog.manifest.assets.map(
-                (a) => html`<section class="asset">
-                  <h3>${a.title}</h3>
-                  <dl>
-                    <dt>${s.author}</dt>
-                    <dd>${a.authors.join('; ')}</dd>
-                    <dt>${s.licence}</dt>
-                    <dd><a href=${a.license.url} target="_blank" rel="noopener noreferrer">${a.license.name}</a> (${a.license.id})</dd>
-                    <dt>${s.source}</dt>
-                    <dd><a href=${a.source.url} target="_blank" rel="noopener noreferrer">${a.source.name}</a>, ${a.source.version}</dd>
-                    <dt>${s.attribution}</dt>
-                    <dd>${a.attribution}</dd>
-                    <dt>${s.changes}</dt>
-                    <dd>${a.changes}</dd>
-                    <dt>${s.permissionBasis}</dt>
-                    <dd>${a.permissionBasis}</dd>
-                    <dt>${s.audit}</dt>
-                    <dd>${s.auditStatus[a.audit.status]} · ${a.included ? s.included : s.excluded} · ${s.commercialUse[a.commercialUse]}</dd>
-                  </dl>
-                </section>`,
-              )}
-              <p>
-                ${s.releaseDocuments}:
-                <a href=${catalog.url(catalog.manifest.reports.attribution.path)} target="_blank" rel="noopener noreferrer">ATTRIBUTION.md</a>,
-                <a href=${catalog.url(catalog.manifest.reports.licenses.path)} target="_blank" rel="noopener noreferrer">LICENSES.md</a>,
-                <a href=${catalog.url('reports/COVERAGE.md')} target="_blank" rel="noopener noreferrer">COVERAGE.md</a>
-              </p>`
-          : nothing}
-        <section class="asset">
-          <h3>${s.codeLicence}</h3>
-          <p>${s.codeLicenceText}</p>
-        </section>
-      </div>
-    </dialog>`;
-  }
-
   private renderShare() {
     const s = this.text;
     const view = this.shareView;
@@ -1638,6 +1725,251 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const next: [number, number] = bound === 0 ? [Math.min(val, current[1] - 0.04), current[1]] : [current[0], Math.max(val, current[0] + 0.04)];
     viewer.setClipRange({ [axis]: next });
     this.clipRange = viewer.clipRange;
+  }
+
+  private async applyDepthPreset(preset: DepthLayerPreset) {
+    const viewer = this.viewerValue;
+    const catalog = this.catalogValue;
+    if (!viewer || !catalog) return;
+    this.depthOpen = false;
+    this.depthLevel = preset.id;
+    await this.run(async () => {
+      if (preset.systems === null) {
+        await viewer.loadAll();
+        return;
+      }
+      const validSystems = preset.systems.filter((id) => Boolean(catalog.get(id)));
+      if (validSystems.length === 0) return;
+      viewer.clearIsolation({ source: 'ui' });
+      viewer.clearSelection({ source: 'ui' });
+      await viewer.showSystem(validSystems[0]!, { source: 'ui' });
+      if (validSystems.length > 1) {
+        await viewer.addStructures(validSystems.slice(1), { source: 'ui', select: false, focus: false });
+      }
+      viewer.frameAll();
+    });
+  }
+
+  private scheduleLabelProjection() {
+    if (!this.labels3dEnabled) {
+      if (this.projectedLabels.length > 0) this.projectedLabels = [];
+      return;
+    }
+    if (this.labelRaf) return;
+    this.labelRaf = requestAnimationFrame(() => {
+      this.labelRaf = 0;
+      this.updateProjectedLabels();
+    });
+  }
+
+  private updateProjectedLabels() {
+    const viewer = this.viewerValue;
+    const catalog = this.catalogValue;
+    const viewport = this.renderRoot.querySelector('.viewport') as HTMLElement | null;
+    if (!this.labels3dEnabled || !viewer || !catalog || !viewport) {
+      if (this.projectedLabels.length > 0) this.projectedLabels = [];
+      return;
+    }
+    const candidateIds: string[] = [];
+    const seen = new Set<string>();
+    const addCandidate = (id: string) => {
+      if (seen.has(id) || candidateIds.length >= 14) return;
+      const node = catalog.get(id);
+      if (!node || !isStructureVisibleForSex(catalog.index, node, this.currentSex)) return;
+      const d = viewer.displayOf(id);
+      if (d === 'absent' || d === 'hidden') return;
+      seen.add(id);
+      candidateIds.push(id);
+    };
+    for (const id of viewer.selection) addCandidate(id);
+    for (const id of this.bookmarks) addCandidate(id);
+    if (candidateIds.length === 0) {
+      if (this.projectedLabels.length > 0) this.projectedLabels = [];
+      return;
+    }
+    const selectedSet = new Set(viewer.selection);
+    const projected = viewer.projectStructures(candidateIds);
+    const raw: RawProjectedPoint[] = projected
+      .filter((p) => p.visible)
+      .map((p) => {
+        const node = catalog.get(p.id);
+        const base = catalog.names.label(p.id, this.currentLang);
+        const side = node?.side === 'left' || node?.side === 'right' ? ` (${this.text.sides[node.side]})` : '';
+        return {
+          id: p.id,
+          label: `${base}${side}`,
+          selected: selectedSet.has(p.id),
+          x: p.x,
+          y: p.y,
+        };
+      });
+    this.projectedLabels = staggerProjectedLabels(raw, viewport.clientWidth, viewport.clientHeight);
+  }
+
+  private getDrawNormalizedPoint(e: PointerEvent): { x: number; y: number } | null {
+    const canvas = this.renderRoot.querySelector('.draw-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+    };
+  }
+
+  private redrawDrawCanvas() {
+    const canvas = this.renderRoot.querySelector('.draw-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const dpr = Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, targetW, targetH);
+    const all = this.activeDrawStroke ? [...this.drawStrokes, this.activeDrawStroke] : this.drawStrokes;
+    renderStrokesToContext(ctx, targetW, targetH, all);
+  }
+
+  private readonly onDrawPointerDown = (e: PointerEvent) => {
+    if (!this.drawActive || e.button !== 0) return;
+    const pt = this.getDrawNormalizedPoint(e);
+    if (!pt) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
+    this.activeDrawStroke = { tool: this.drawTool, color: this.drawColor, points: [pt], pointerId: e.pointerId };
+    this.redrawDrawCanvas();
+  };
+
+  private readonly onDrawPointerMove = (e: PointerEvent) => {
+    const cur = this.activeDrawStroke;
+    if (!cur || cur.pointerId !== e.pointerId) return;
+    const pt = this.getDrawNormalizedPoint(e);
+    if (!pt) return;
+    if (cur.tool === 'pen') {
+      const last = cur.points[cur.points.length - 1];
+      if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 0.0025) cur.points.push(pt);
+    } else {
+      cur.points = [cur.points[0]!, pt];
+    }
+    this.redrawDrawCanvas();
+  };
+
+  private readonly onDrawPointerUp = (e: PointerEvent) => {
+    const cur = this.activeDrawStroke;
+    if (!cur || cur.pointerId !== e.pointerId) return;
+    this.activeDrawStroke = null;
+    if (cur.points.length > 0) {
+      this.drawStrokes = [...this.drawStrokes, { tool: cur.tool, color: cur.color, points: cur.points }];
+    }
+    this.redrawDrawCanvas();
+  };
+
+  private async buildSnapshotDataUrl(transparent: boolean, includeOverlays: boolean): Promise<string | null> {
+    const viewer = this.viewerValue;
+    if (!viewer) return null;
+    const baseUrl = viewer.capturePng({ transparent });
+    if (!baseUrl) return null;
+    if (!includeOverlays || ((!this.labels3dEnabled || this.projectedLabels.length === 0) && this.drawStrokes.length === 0)) {
+      return baseUrl;
+    }
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = baseUrl;
+    }).catch(() => null);
+    if (!img) return baseUrl;
+    const w = img.naturalWidth || 1280;
+    const h = img.naturalHeight || 720;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+    if (!ctx) return baseUrl;
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const viewport = this.renderRoot.querySelector('.viewport') as HTMLElement | null;
+    const vw = viewport?.clientWidth || w;
+    const vh = viewport?.clientHeight || h;
+    const sx = w / vw;
+    const sy = h / vh;
+    const scale = Math.min(sx, sy);
+
+    if (this.drawStrokes.length > 0) {
+      renderStrokesToContext(ctx, w, h, this.drawStrokes);
+    }
+
+    if (this.labels3dEnabled && this.projectedLabels.length > 0) {
+      ctx.save();
+      ctx.font = `600 ${Math.round(12 * scale)}px system-ui, -apple-system, sans-serif`;
+      ctx.textBaseline = 'middle';
+      for (const p of this.projectedLabels) {
+        const ax = p.ax * sx;
+        const ay = p.ay * sy;
+        const lx = p.lx * sx + 10 * scale;
+        const ly = p.ly * sy;
+        ctx.strokeStyle = p.selected ? '#60a5fa' : 'rgba(255,255,255,0.72)';
+        ctx.lineWidth = Math.max(1.5, 1.5 * scale);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+
+        ctx.fillStyle = p.selected ? '#60a5fa' : '#f9fafb';
+        ctx.beginPath();
+        ctx.arc(ax, ay, Math.max(3, 3.5 * scale), 0, Math.PI * 2);
+        ctx.fill();
+
+        const padX = 8 * scale;
+        const textW = Math.min(185 * scale, ctx.measureText(p.label).width);
+        const boxW = textW + padX * 2;
+        const boxH = 22 * scale;
+        const bx = lx;
+        const by = ly - boxH / 2;
+        ctx.fillStyle = p.selected ? 'rgba(29, 78, 216, 0.94)' : 'rgba(14, 19, 32, 0.9)';
+        ctx.strokeStyle = p.selected ? '#60a5fa' : 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 6 * scale);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(p.label, bx + padX, ly, 185 * scale);
+      }
+      ctx.restore();
+    }
+    return out.toDataURL('image/png');
+  }
+
+  private async openSnapshotDialog() {
+    if (!this.viewerValue) return;
+    if (this.labels3dEnabled) this.updateProjectedLabels();
+    const dataUrl = await this.buildSnapshotDataUrl(false, true);
+    this.snapshotState = { open: true, transparent: false, includeOverlays: true, dataUrl };
+    await this.updateComplete;
+    (this.renderRoot.querySelector('dialog.snapshot-dialog') as HTMLDialogElement | null)?.showModal();
+  }
+
+  private async updateSnapshotOptions(partial: Partial<Pick<SnapshotState, 'transparent' | 'includeOverlays'>>) {
+    if (!this.snapshotState) return;
+    const next = { ...this.snapshotState, ...partial };
+    next.dataUrl = await this.buildSnapshotDataUrl(next.transparent, next.includeOverlays);
+    this.snapshotState = next;
+  }
+
+  private downloadSnapshot() {
+    const url = this.snapshotState?.dataUrl;
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `svitylo-anatomy-${this.currentSex}-${Date.now()}.png`;
+    a.click();
   }
 
   private renderStudioBar(viewer: AtlasViewer) {
@@ -1710,6 +2042,23 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       <span class="studio-sep" aria-hidden="true"></span>
       <button
         type="button"
+        class="studio-btn depth-button"
+        aria-haspopup="true"
+        aria-expanded=${String(this.depthOpen)}
+        ?data-active=${this.depthLevel !== 'full'}
+        aria-label=${s.depthPeel}
+        title=${s.depthPeel}
+        @click=${() => {
+          this.depthOpen = !this.depthOpen;
+          this.clipOpen = false;
+          this.viewsOpen = false;
+          this.transparencyOpen = false;
+        }}
+      >
+        ${icons.depthPeel}<span class="studio-label">${s.depthPeel}</span>
+      </button>
+      <button
+        type="button"
         class="studio-btn clip-button"
         aria-haspopup="true"
         aria-expanded=${String(this.clipOpen)}
@@ -1718,12 +2067,64 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         title=${s.crossSectionHint}
         @click=${() => {
           this.clipOpen = !this.clipOpen;
+          this.depthOpen = false;
           this.viewsOpen = false;
           this.transparencyOpen = false;
         }}
       >
         ${icons.slice}<span class="studio-label">${s.crossSection}</span>
       </button>
+      <span class="studio-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="studio-btn"
+        aria-pressed=${String(this.labels3dEnabled)}
+        aria-label=${s.labels3d}
+        title=${s.labels3dHint}
+        @click=${() => {
+          this.labels3dEnabled = !this.labels3dEnabled;
+          if (this.labels3dEnabled) this.updateProjectedLabels();
+          else this.projectedLabels = [];
+        }}
+      >
+        ${icons.tag3d}<span class="studio-label">${s.labels3d}</span>
+      </button>
+      <button
+        type="button"
+        class="studio-btn"
+        aria-pressed=${String(this.drawActive)}
+        aria-label=${s.drawMode}
+        title=${s.drawHint}
+        @click=${() => {
+          this.drawActive = !this.drawActive;
+          void this.updateComplete.then(() => this.redrawDrawCanvas());
+        }}
+      >
+        ${icons.pen}<span class="studio-label">${s.drawMode}</span>
+      </button>
+      <button
+        type="button"
+        class="studio-btn"
+        aria-label=${s.screenshot}
+        title=${s.screenshotHint}
+        @click=${() => void this.openSnapshotDialog()}
+      >
+        ${icons.camera}<span class="studio-label">${s.screenshot}</span>
+      </button>
+      ${this.depthOpen
+        ? html`<div class="depth-popover glass" role="menu" aria-label=${s.depthPeel}>
+            ${DEPTH_LAYERS.map(
+              (preset) => html`<button
+                type="button"
+                class="depth-opt"
+                aria-pressed=${String(this.depthLevel === preset.id)}
+                @click=${() => void this.applyDepthPreset(preset)}
+              >
+                <span>${s[preset.labelKey]}</span>
+              </button>`,
+            )}
+          </div>`
+        : nothing}
       ${this.clipOpen
         ? html`<div class="clip-popover glass" role="dialog" aria-label=${s.crossSection}>
             <div class="clip-head">
@@ -1791,14 +2192,27 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const state = viewer.displayOf(systemId);
     if (state === 'opaque' || state === 'ghost' || state === 'mixed') {
       viewer.hide([systemId], { source: 'ui' });
-    } else {
+    } else if (viewer.sceneIsEmpty) {
       void this.run(() => viewer.showSystem(systemId, { source: 'ui' }));
+    } else {
+      void this.run(() => viewer.addStructures([systemId], { source: 'ui', select: false, focus: false }));
     }
+  }
+
+  private openSystemBrowser(systemId: string) {
+    this.panelTab = 'systems';
+    this.browsedSystem = systemId;
+    this.browsedGroupId = null;
+    this.sysFilter = '';
+    if (this.leftCollapsed) this.leftCollapsed = false;
+    if (this.narrow && !this.panelOpen) this.panelOpen = true;
   }
 
   private renderSystemsDock(viewer: AtlasViewer, catalog: AtlasCatalog) {
     const s = this.text;
     const systems = [...catalog.manifest.systems].sort((a, b) => a.order - b.order);
+    const menuSys = this.dockMenuSystemId ? systems.find((sys) => sys.id === this.dockMenuSystemId) : null;
+    const menuActive = menuSys ? ['opaque', 'ghost', 'mixed'].includes(viewer.displayOf(menuSys.id)) : false;
     return html`<nav class="systems-dock glass" aria-label=${s.systemsDock}>
       ${systems.map((sys) => {
         const state = viewer.displayOf(sys.id);
@@ -1811,13 +2225,72 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           data-state=${state}
           aria-pressed=${String(active)}
           aria-label=${s.toggleSystemHint(label, active)}
-          @click=${() => this.toggleSystemLayer(sys.id)}
+          @click=${() => {
+            this.dockMenuSystemId = null;
+            this.toggleSystemLayer(sys.id);
+          }}
+          @contextmenu=${(e: MouseEvent) => {
+            e.preventDefault();
+            this.dockMenuSystemId = this.dockMenuSystemId === sys.id ? null : sys.id;
+          }}
         >
           ${icon}
           <span class="dock-dot" aria-hidden="true" ${cssProps({ background: sys.color })}></span>
           <span class="dock-tip" aria-hidden="true">${label}</span>
         </button>`;
       })}
+      ${menuSys
+        ? html`<div class="dock-menu glass" role="menu" aria-label=${catalog.names.label(menuSys.id, this.currentLang)}>
+            <div class="dock-menu-title">${catalog.names.label(menuSys.id, this.currentLang)}</div>
+            <button
+              type="button"
+              class="dock-menu-btn"
+              @click=${() => {
+                const id = menuSys.id;
+                this.dockMenuSystemId = null;
+                void this.run(() => viewer.showSystem(id, { source: 'ui' }));
+              }}
+            >
+              ${icons.isolate}<span>${s.isolateLayer}</span>
+            </button>
+            <button
+              type="button"
+              class="dock-menu-btn"
+              @click=${() => {
+                const id = menuSys.id;
+                this.dockMenuSystemId = null;
+                this.toggleSystemLayer(id);
+              }}
+            >
+              ${menuActive ? icons.eyeOff : icons.plus}<span>${menuActive ? s.hide : s.addLayer}</span>
+            </button>
+            <button
+              type="button"
+              class="dock-menu-btn"
+              @click=${() => {
+                const id = menuSys.id;
+                this.dockMenuSystemId = null;
+                void this.run(async () => {
+                  if (!menuActive) await viewer.addStructures([id], { source: 'ui', select: false, focus: false });
+                  viewer.fade([id], { source: 'ui', toggle: true });
+                });
+              }}
+            >
+              ${icons.ghost}<span>${s.fade}</span>
+            </button>
+            <button
+              type="button"
+              class="dock-menu-btn"
+              @click=${() => {
+                const id = menuSys.id;
+                this.dockMenuSystemId = null;
+                this.openSystemBrowser(id);
+              }}
+            >
+              ${icons.grid}<span>${s.exploreParts}</span>
+            </button>
+          </div>`
+        : nothing}
     </nav>`;
   }
 
@@ -1925,12 +2398,11 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const p = this.progress;
     const loading = p?.phase === 'loading';
     const pct = loading && p.totalBytes ? Math.round((p.loadedBytes / p.totalBytes) * 100) : 0;
-    const shortLogo = this.narrow && (!this.isEmbed || this.expanded);
     const showStudio = Boolean(viewer && (!this.isEmbed || this.expanded));
     const quickSystems = catalog
       ? QUICK_SYSTEM_IDS.map((id) => catalog.manifest.systems.find((sys) => sys.id === id)).filter((sys): sys is NonNullable<typeof sys> => Boolean(sys))
       : [];
-    return html`<main class="stage" ?data-short-logo=${shortLogo} ?data-has-studio=${showStudio}>
+    return html`<main class="stage" ?data-has-studio=${showStudio}>
       <div class="viewport" tabindex="0" role="application" aria-roledescription="3D" aria-label=${s.viewportLabel}></div>
       ${loading ? html`<div class="progress-line" aria-hidden="true"><span ${cssProps({ width: `${pct}%` })}></span></div>` : nothing}
       ${this.phase === 'loading'
@@ -1995,25 +2467,16 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           </div>`
         : nothing}
       ${this.statusInPanel ? nothing : html`<div class="status">${this.renderProgress()}${this.renderNotice()}</div>`}
+      ${showStudio && viewer ? this.renderLabels3dLayer(viewer) : nothing}
+      ${showStudio && (this.drawActive || this.drawStrokes.length > 0) ? this.renderDrawLayer() : nothing}
+      ${showStudio && this.drawActive ? this.renderDrawToolbar(s) : nothing}
       ${showStudio && viewer ? this.renderStudioBar(viewer) : nothing}
       ${showStudio && viewer && catalog ? this.renderSystemsDock(viewer, catalog) : nothing}
       ${showStudio && viewer ? this.renderCompass(viewer) : nothing}
       ${showStudio && catalog ? this.renderQuizBanner(catalog) : nothing}
       ${showStudio && catalog ? this.renderHoverHud(catalog) : nothing}
       ${this.isEmbed && !this.expanded ? this.renderEmbedBar() : this.renderSceneControls()}
-      ${this.renderBrand(shortLogo)}
     </main>`;
-  }
-
-  /**
-   * The mandatory Svitylo logo with its link: the full logo at the bottom corner of the scene, or
-   * (narrow layouts of the full atlas, `short`) the mark alone in its top corner.
-   */
-  private renderBrand(short = false) {
-    const s = this.text;
-    return html`<a class="brand" href=${SVITYLO_URL} target="_blank" rel="noopener noreferrer" aria-label=${s.brandLabel} title=${SVITYLO_NAME} ?data-short=${short}
-      >${short ? logoMark : logo}</a
-    >`;
   }
 
   /** Embed before it is started: a label and a button; nothing is loaded yet. */
@@ -2026,7 +2489,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         <span class="embed-title">${label}</span>
         <span class="embed-cta">${s.embedStart}</span>
       </button>
-      ${this.renderBrand()}
     </div>`;
   }
 
@@ -2102,28 +2564,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         <button class="btn ghost action wide-only" ?disabled=${!viewer} aria-label=${s.reset} title=${s.reset} @click=${() => this.run(() => viewer?.reset())}>
           ${icons.reset}<span class="label-text">${s.reset}</span>
         </button>
-        <div class="sex-switch" role="group" aria-label=${s.sexLabel} title=${s.sexHint}>
-          <button
-            type="button"
-            class="sex-btn"
-            aria-pressed=${String(this.currentSex === 'male')}
-            aria-label=${s.sexMale}
-            title=${s.sexMale}
-            @click=${() => void this.run(() => this.setSex('male'))}
-          >
-            ${icons.maleSymbol}<span class="sex-btn-label">${s.sexMaleShort}</span>
-          </button>
-          <button
-            type="button"
-            class="sex-btn"
-            aria-pressed=${String(this.currentSex === 'female')}
-            aria-label=${s.sexFemale}
-            title=${s.sexFemale}
-            @click=${() => void this.run(() => this.setSex('female'))}
-          >
-            ${icons.femaleSymbol}<span class="sex-btn-label">${s.sexFemaleShort}</span>
-          </button>
-        </div>
+        ${this.renderSexSwitch()}
         <label class="lang-picker" title=${s.languageHint}>
           ${icons.globe}
           <select
@@ -2138,6 +2579,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             ${MAIN_LANGS.map((l) => html`<option value=${l} ?selected=${l === this.currentLang}>${s.langNames[l]}</option>`)}
           </select>
         </label>
+        <slot name="desktop-actions"></slot>
         ${this.renderSettings()}
         <button class="btn ghost icon-only wide-only" aria-label=${fullscreenLabel} title=${fullscreenLabel} @click=${this.toggleFullscreen}>
           ${this.fullscreen ? icons.exitFullscreen : icons.fullscreen}
@@ -2157,6 +2599,29 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     </header>`;
   }
 
+  /** Sliding ♂/♀ switch matching Human Anatomy Atlas. */
+  private renderSexSwitch() {
+    const s = this.text;
+    const isFemale = this.currentSex === 'female';
+    const currentLabel = isFemale ? s.sexFemale : s.sexMale;
+    const nextLabel = isFemale ? s.sexMale : s.sexFemale;
+    const title = `${s.sexLabel}: ${currentLabel} (${s.sexHint})`;
+    return html`<button
+      type="button"
+      class="sex-toggle"
+      role="switch"
+      aria-checked=${String(isFemale)}
+      data-sex=${this.currentSex}
+      aria-label="${s.sexLabel}: ${currentLabel} — ${nextLabel}"
+      title=${title}
+      @click=${() => void this.run(() => this.setSex(isFemale ? 'male' : 'female'))}
+    >
+      <span class="sex-toggle-thumb" aria-hidden="true"></span>
+      <span class="sex-toggle-opt" data-active=${String(!isFemale)} aria-hidden="true">${icons.maleSymbol}</span>
+      <span class="sex-toggle-opt" data-active=${String(isFemale)} aria-hidden="true">${icons.femaleSymbol}</span>
+    </button>`;
+  }
+
   /** Runs a menu command and closes the menu. */
   private menuAction(action: () => unknown) {
     this.settingsOpen = false;
@@ -2169,11 +2634,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     if (open) void this.updateComplete.then(() => (this.renderRoot.querySelector('#settings select, #settings button') as HTMLElement | null)?.focus());
   }
 
-  /** Settings: language, Latin names, economy mode, sources (plus the atlas actions on narrow layouts). */
+  /** Settings: sex, language, theme, Latin names, and economy mode (plus narrow actions). */
   private renderSettings() {
     const s = this.text;
     const viewer = this.viewerValue;
     const open = this.settingsOpen;
+    const themeMode = this.currentThemeMode;
     const fullscreenLabel = this.fullscreen ? s.exitFullscreen : s.fullscreen;
     return html`<div class="menu-anchor">
       <button
@@ -2200,22 +2666,37 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           : nothing}
         <div class="field" title=${s.sexHint}>
           <span>${s.sexLabel}</span>
-          <div class="sex-switch settings-sex" role="group" aria-label=${s.sexLabel}>
+          <span class="sex-field-ctrl">
+            <span class="sex-state-text">${this.currentSex === 'female' ? s.sexFemale : s.sexMale}</span>
+            ${this.renderSexSwitch()}
+          </span>
+        </div>
+        <div class="field">
+          <span>${s.themeLabel}</span>
+          <div class="seg-switch" role="group" aria-label=${s.themeLabel}>
             <button
               type="button"
-              class="sex-btn"
-              aria-pressed=${String(this.currentSex === 'male')}
-              @click=${() => void this.run(() => this.setSex('male'))}
+              class="seg-btn"
+              aria-pressed=${String(themeMode === 'auto')}
+              @click=${() => this.applyTheme('auto')}
             >
-              ${icons.maleSymbol}<span>${s.sexMale}</span>
+              <span>${s.themeAuto}</span>
             </button>
             <button
               type="button"
-              class="sex-btn"
-              aria-pressed=${String(this.currentSex === 'female')}
-              @click=${() => void this.run(() => this.setSex('female'))}
+              class="seg-btn"
+              aria-pressed=${String(themeMode === 'light')}
+              @click=${() => this.applyTheme('light')}
             >
-              ${icons.femaleSymbol}<span>${s.sexFemale}</span>
+              <span>${s.themeLight}</span>
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              aria-pressed=${String(themeMode === 'dark')}
+              @click=${() => this.applyTheme('dark')}
+            >
+              <span>${s.themeDark}</span>
             </button>
           </div>
         </div>
@@ -2257,7 +2738,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             @change=${(e: Event) => void this.run(() => this.setQuality((e.target as HTMLInputElement).checked ? 'economy' : 'standard'))}
           />
         </label>
-        <button class="menu-item" @click=${() => this.menuAction(() => this.openSources())}>${icons.book}<span>${s.sources}</span></button>
       </div>
     </div>`;
   }
@@ -2646,18 +3126,571 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     </div>`;
   }
 
-  /** Left column: the tree with visibility, bookmarks, 3D quiz, the load status and the data notice. */
+  private renderLabels3dLayer(viewer: AtlasViewer) {
+    if (!this.labels3dEnabled || this.projectedLabels.length === 0) return nothing;
+    const s = this.text;
+    return html`<div class="labels3d-layer" role="group" aria-label=${s.labels3d}>
+      <svg class="labels3d-svg" aria-hidden="true">
+        ${this.projectedLabels.map(
+          (p) => svg`
+            <line
+              x1=${p.ax}
+              y1=${p.ay}
+              x2=${p.lx + 12}
+              y2=${p.ly}
+              stroke=${p.selected ? '#60a5fa' : 'rgba(255, 255, 255, 0.65)'}
+              stroke-width="1.5"
+            />
+            <circle
+              cx=${p.ax}
+              cy=${p.ay}
+              r="3.5"
+              fill=${p.selected ? '#60a5fa' : '#f9fafb'}
+              stroke="#0e1320"
+              stroke-width="1.2"
+            />
+          `,
+        )}
+      </svg>
+      ${this.projectedLabels.map(
+        (p) => html`<button
+          type="button"
+          class="label3d-pin"
+          data-selected=${String(p.selected)}
+          ${cssProps({ left: `${p.lx}px`, top: `${p.ly}px` })}
+          @click=${() => void this.run(() => viewer.selectStructure(p.id, { source: 'ui', ensureVisible: true }))}
+        >
+          ${p.label}
+        </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderDrawLayer() {
+    return html`<canvas
+      class="draw-canvas"
+      data-active=${String(this.drawActive)}
+      @pointerdown=${this.onDrawPointerDown}
+      @pointermove=${this.onDrawPointerMove}
+      @pointerup=${this.onDrawPointerUp}
+      @pointercancel=${this.onDrawPointerUp}
+    ></canvas>`;
+  }
+
+  private renderDrawToolbar(s: UiStrings) {
+    return html`<div class="draw-toolbar glass" role="toolbar" aria-label=${s.drawMode}>
+      <button
+        type="button"
+        class="studio-btn"
+        aria-pressed=${String(this.drawTool === 'pen')}
+        aria-label=${s.drawFreehand}
+        title=${s.drawFreehand}
+        @click=${() => (this.drawTool = 'pen')}
+      >
+        ${icons.pen}
+      </button>
+      <button
+        type="button"
+        class="studio-btn"
+        aria-pressed=${String(this.drawTool === 'arrow')}
+        aria-label=${s.drawArrow}
+        title=${s.drawArrow}
+        @click=${() => (this.drawTool = 'arrow')}
+      >
+        ${icons.arrowTool}
+      </button>
+      <button
+        type="button"
+        class="studio-btn"
+        aria-pressed=${String(this.drawTool === 'circle')}
+        aria-label=${s.drawCircle}
+        title=${s.drawCircle}
+        @click=${() => (this.drawTool = 'circle')}
+      >
+        ${icons.circleTool}
+      </button>
+      <span class="studio-sep" aria-hidden="true"></span>
+      ${DRAW_COLORS.map(
+        (c) => html`<button
+          type="button"
+          class="color-swatch"
+          aria-pressed=${String(this.drawColor === c)}
+          aria-label=${c}
+          ${cssProps({ background: c })}
+          @click=${() => (this.drawColor = c)}
+        ></button>`,
+      )}
+      <span class="studio-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="studio-btn"
+        ?disabled=${this.drawStrokes.length === 0}
+        aria-label=${s.drawUndo}
+        title=${s.drawUndo}
+        @click=${() => {
+          this.drawStrokes = this.drawStrokes.slice(0, -1);
+          this.redrawDrawCanvas();
+        }}
+      >
+        ${icons.undo}
+      </button>
+      <button
+        type="button"
+        class="studio-btn"
+        ?disabled=${this.drawStrokes.length === 0}
+        aria-label=${s.drawClear}
+        title=${s.drawClear}
+        @click=${() => {
+          this.drawStrokes = [];
+          this.redrawDrawCanvas();
+        }}
+      >
+        ${icons.trash}
+      </button>
+      <button type="button" class="studio-btn" aria-label=${s.close} title=${s.close} @click=${() => (this.drawActive = false)}>
+        ${icons.close}
+      </button>
+    </div>`;
+  }
+
+  private renderSnapshotDialog() {
+    const s = this.text;
+    const snap = this.snapshotState;
+    return html`<dialog class="snapshot-dialog" aria-labelledby="snapshot-title" @close=${() => (this.snapshotState = null)}>
+      <div class="dialog-head">
+        <h2 id="snapshot-title">${s.screenshotTitle}</h2>
+        <button
+          type="button"
+          class="btn icon-only"
+          aria-label=${s.close}
+          @click=${(e: Event) => ((e.target as HTMLElement).closest('dialog') as HTMLDialogElement).close()}
+        >
+          ${icons.close}
+        </button>
+      </div>
+      <div class="dialog-body snapshot-controls">
+        <div class="snapshot-preview-wrap">
+          ${snap?.dataUrl ? html`<img src=${snap.dataUrl} alt=${s.screenshotTitle} />` : nothing}
+        </div>
+        <div class="seg-switch" role="group" aria-label=${s.screenshotTitle}>
+          <button
+            type="button"
+            class="seg-btn"
+            aria-pressed=${String(!snap?.transparent)}
+            @click=${() => void this.updateSnapshotOptions({ transparent: false })}
+          >
+            ${s.screenshotBgCurrent}
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            aria-pressed=${String(Boolean(snap?.transparent))}
+            @click=${() => void this.updateSnapshotOptions({ transparent: true })}
+          >
+            ${s.screenshotBgTransparent}
+          </button>
+        </div>
+        <label class="toggle-row">
+          <span>${s.screenshotIncludeOverlays}</span>
+          <input
+            class="switch"
+            type="checkbox"
+            role="switch"
+            .checked=${Boolean(snap?.includeOverlays)}
+            @change=${(e: Event) => void this.updateSnapshotOptions({ includeOverlays: (e.target as HTMLInputElement).checked })}
+          />
+        </label>
+        <button type="button" class="btn primary" ?disabled=${!snap?.dataUrl} @click=${() => this.downloadSnapshot()}>
+          ${icons.download}<span>${s.screenshotDownload}</span>
+        </button>
+      </div>
+    </dialog>`;
+  }
+
+  private async applyBodyRegion(region: BodyRegionPreset) {
+    const viewer = this.viewerValue;
+    const catalog = this.catalogValue;
+    if (!viewer || !catalog) return;
+    const validIds = region.ids.filter((id) => {
+      const node = catalog.get(id);
+      return Boolean(node && isStructureVisibleForSex(catalog.index, node, this.currentSex));
+    });
+    if (validIds.length === 0) return;
+    await this.run(async () => {
+      viewer.clearIsolation({ source: 'ui' });
+      await viewer.showStructure(validIds[0]!, { source: 'ui', focus: false });
+      if (validIds.length > 1) {
+        await viewer.addStructures(validIds.slice(1), { source: 'ui', select: false, focus: false });
+      }
+      viewer.clearSelection({ source: 'ui' });
+      viewer.focus(validIds);
+    });
+    this.closePanelIfNarrow();
+  }
+
+  private renderSystemsTab(catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
+    if (!catalog) return nothing;
+    const systems = [...catalog.manifest.systems].sort((a, b) => a.order - b.order);
+    if (!this.browsedSystem) {
+      return html`<div class="panel-subview">
+        <div class="systems-grid">
+          ${systems.map((sys) => {
+            const state = viewer ? viewer.displayOf(sys.id) : 'absent';
+            const active = state === 'opaque' || state === 'ghost' || state === 'mixed';
+            const label = catalog.names.label(sys.id, this.currentLang);
+            const icon = SYSTEM_ICONS[sys.id] ?? icons.layersAll;
+            const rootNode = catalog.get(sys.id);
+            const groupCount = rootNode
+              ? rootNode.children.filter((child) => isStructureVisibleForSex(catalog.index, child, this.currentSex)).length
+              : 0;
+            return html`<div class="sys-card" data-active=${String(active)}>
+              <div class="sys-card-top">
+                <button
+                  type="button"
+                  class="sys-card-icon"
+                  aria-label=${`${s.exploreParts}: ${label}`}
+                  title=${s.exploreParts}
+                  ${cssProps({ color: sys.color })}
+                  @click=${() => this.openSystemBrowser(sys.id)}
+                >
+                  ${icon}
+                </button>
+                <div class="sys-card-btns">
+                  <button
+                    type="button"
+                    class="sys-mini-btn"
+                    data-active=${String(active)}
+                    aria-pressed=${String(active)}
+                    ?disabled=${!viewer}
+                    aria-label=${s.toggleSystemHint(label, active)}
+                    title=${s.toggleSystemHint(label, active)}
+                    @click=${() => this.toggleSystemLayer(sys.id)}
+                  >
+                    ${active ? icons.eye : icons.eyeOff}
+                  </button>
+                  <button
+                    type="button"
+                    class="sys-mini-btn"
+                    ?disabled=${!viewer}
+                    aria-label=${`${s.isolateLayer}: ${label}`}
+                    title=${s.isolateLayer}
+                    @click=${() => {
+                      if (!viewer) return;
+                      void this.run(() => viewer.showSystem(sys.id, { source: 'ui' }));
+                    }}
+                  >
+                    ${icons.isolate}
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="sys-card-body" @click=${() => this.openSystemBrowser(sys.id)}>
+                <span class="sys-card-title">${label}</span>
+                <span class="sys-card-meta">${s.partsCount(groupCount)}</span>
+              </button>
+            </div>`;
+          })}
+        </div>
+        <div class="regions-section">
+          <h3 class="regions-title">${s.bodyRegionsTitle}</h3>
+          <div class="regions-grid">
+            ${BODY_REGIONS.map(
+              (region) => html`<button
+                type="button"
+                class="region-btn"
+                ?disabled=${!viewer}
+                @click=${() => void this.applyBodyRegion(region)}
+              >
+                ${s[region.labelKey]}
+              </button>`,
+            )}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    const sys = systems.find((item) => item.id === this.browsedSystem);
+    const parentId = this.browsedGroupId ?? this.browsedSystem;
+    const parentNode = catalog.get(parentId);
+    if (!sys || !parentNode || !isStructureVisibleForSex(catalog.index, parentNode, this.currentSex)) {
+      if (this.browsedGroupId) this.browsedGroupId = null;
+      else this.browsedSystem = null;
+      return nothing;
+    }
+
+    const query = this.sysFilter.trim().toLowerCase();
+    const visibleDescendants = () => {
+      const out: NonNullable<ReturnType<AtlasCatalog['get']>>[] = [];
+      const stack = [...parentNode.children].reverse();
+      while (stack.length > 0) {
+        const child = stack.pop()!;
+        if (!isStructureVisibleForSex(catalog.index, child, this.currentSex)) continue;
+        const label = catalog.names.label(child.id, this.currentLang).toLowerCase();
+        const latin = (catalog.names.entry(child.id, 'la')?.name ?? '').toLowerCase();
+        if (label.includes(query) || latin.includes(query)) out.push(child);
+        for (let i = child.children.length - 1; i >= 0; i--) stack.push(child.children[i]!);
+      }
+      return out.slice(0, 120);
+    };
+    const items = query
+      ? visibleDescendants()
+      : parentNode.children.filter((child) => isStructureVisibleForSex(catalog.index, child, this.currentSex));
+
+    const sysIcon = SYSTEM_ICONS[sys.id] ?? icons.layersAll;
+    return html`<div class="panel-subview">
+      <div class="sys-browser-head">
+        <div class="sys-browser-nav">
+          <button
+            type="button"
+            class="btn small ghost"
+            @click=${() => {
+              if (this.browsedGroupId && parentNode.parent && parentNode.parent.id !== this.browsedSystem) {
+                this.browsedGroupId = parentNode.parent.id;
+              } else if (this.browsedGroupId) {
+                this.browsedGroupId = null;
+              } else {
+                this.browsedSystem = null;
+                this.sysFilter = '';
+              }
+            }}
+          >
+            ${icons.chevronLeft}<span>${this.browsedGroupId ? catalog.names.label(parentNode.parent?.id ?? sys.id, this.currentLang) : s.backToSystems}</span>
+          </button>
+          <span class="sys-card-meta">${items.length}</span>
+        </div>
+        <div class="sys-browser-title-row">
+          <span class="sys-card-icon" ${cssProps({ color: sys.color })}>${sysIcon}</span>
+          <h3>${catalog.names.label(parentNode.id, this.currentLang)}</h3>
+        </div>
+        <div class="sys-browser-actions">
+          <button
+            type="button"
+            class="btn small"
+            ?disabled=${!viewer}
+            @click=${() => {
+              if (!viewer) return;
+              void this.run(() => viewer.addStructures([parentNode.id], { source: 'ui', select: false, focus: viewer.sceneIsEmpty }));
+            }}
+          >
+            ${icons.plus}<span>${s.addLayer}</span>
+          </button>
+          <button
+            type="button"
+            class="btn small"
+            ?disabled=${!viewer}
+            @click=${() => {
+              if (!viewer) return;
+              void this.run(() => viewer.showStructure(parentNode.id, { source: 'ui' }));
+            }}
+          >
+            ${icons.isolate}<span>${s.isolateLayer}</span>
+          </button>
+        </div>
+        <input
+          class="sys-filter-input"
+          type="search"
+          .value=${this.sysFilter}
+          placeholder=${s.searchPlaceholder}
+          aria-label=${s.searchPlaceholder}
+          @input=${(e: Event) => (this.sysFilter = (e.target as HTMLInputElement).value)}
+        />
+      </div>
+      ${items.length
+        ? html`<ul class="parts-list">
+            ${items.map((node) => {
+              const display = viewer ? viewer.displayOf(node.id) : 'absent';
+              const active = display === 'opaque' || display === 'ghost' || display === 'mixed';
+              const hasChildren = node.children.some((c) => isStructureVisibleForSex(catalog.index, c, this.currentSex));
+              const name = catalog.names.label(node.id, this.currentLang);
+              const side = node.side === 'left' || node.side === 'right' ? ` (${s.sides[node.side]})` : '';
+              return html`<li class="part-row">
+                <button
+                  type="button"
+                  class="part-go"
+                  @click=${() => {
+                    if (hasChildren && !query) {
+                      this.browsedGroupId = node.id;
+                      return;
+                    }
+                    if (!viewer) {
+                      this.selection = [node.id];
+                      this.expandedCards = new Set([node.id]);
+                      return;
+                    }
+                    void this.run(() => viewer.selectStructure(node.id, { source: 'ui', ensureVisible: true }));
+                    this.closePanelIfNarrow();
+                  }}
+                >
+                  <span class="part-name">${name}${side}</span>
+                  <span class="part-meta">
+                    ${hasChildren ? s.partsCount(node.children.length) : s.kindLabels[node.kind]}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="sys-mini-btn"
+                  data-active=${String(active)}
+                  aria-pressed=${String(active)}
+                  ?disabled=${!viewer}
+                  aria-label=${active ? `${s.hide}: ${name}` : `${s.show}: ${name}`}
+                  title=${active ? s.hide : s.addLayer}
+                  @click=${() => {
+                    if (!viewer) return;
+                    if (active) viewer.hide([node.id], { source: 'ui' });
+                    else void this.run(() => viewer.addStructures([node.id], { source: 'ui', focus: false }));
+                  }}
+                >
+                  ${active ? icons.eye : icons.eyeOff}
+                </button>
+                <button
+                  type="button"
+                  class="sys-mini-btn"
+                  ?disabled=${!viewer}
+                  aria-label=${`${s.fade}: ${name}`}
+                  title=${s.fade}
+                  @click=${() => {
+                    if (!viewer) return;
+                    void this.run(async () => {
+                      if (!active) await viewer.addStructures([node.id], { source: 'ui', focus: false });
+                      viewer.fade([node.id], { source: 'ui', toggle: true });
+                    });
+                  }}
+                >
+                  ${icons.ghost}
+                </button>
+                <button
+                  type="button"
+                  class="sys-mini-btn"
+                  ?disabled=${!viewer}
+                  aria-label=${`${s.isolateLayer}: ${name}`}
+                  title=${s.isolateLayer}
+                  @click=${() => {
+                    if (!viewer) return;
+                    void this.run(() => viewer.showStructure(node.id, { source: 'ui' }));
+                  }}
+                >
+                  ${icons.isolate}
+                </button>
+                ${hasChildren
+                  ? html`<button
+                      type="button"
+                      class="sys-mini-btn"
+                      aria-label=${`${s.exploreParts}: ${name}`}
+                      title=${s.exploreParts}
+                      @click=${() => {
+                        this.sysFilter = '';
+                        this.browsedGroupId = node.id;
+                      }}
+                    >
+                      ${icons.chevronRight}
+                    </button>`
+                  : nothing}
+              </li>`;
+            })}
+          </ul>`
+        : html`<p class="empty-hint">${icons.search}<span>${s.searchEmpty}</span></p>`}
+    </div>`;
+  }
+
+  private saveCurrentView() {
+    const viewer = this.viewerValue;
+    const catalog = this.catalogValue;
+    if (!viewer) return;
+    const s = this.text;
+    const state = viewer.getState();
+    const fallbackName = viewer.primarySelection && catalog
+      ? catalog.names.label(viewer.primarySelection, this.currentLang)
+      : `${s.tabViews} ${this.savedViews.length + 1}`;
+    const name = this.newViewName.trim() || fallbackName;
+    const record: SavedAnatomyView = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      createdAt: Date.now(),
+      sex: this.currentSex,
+      state,
+      sceneCount: viewer.visibleCount,
+    };
+    const next = [record, ...this.savedViews].slice(0, 40);
+    this.savedViews = next;
+    this.newViewName = '';
+    writeStorageJson(SAVED_VIEWS_KEY, next);
+  }
+
+  private async openSavedView(view: SavedAnatomyView) {
+    const viewer = this.viewerValue;
+    if (!viewer) return;
+    await this.run(() => viewer.setState(view.state, { source: 'ui' }));
+    this.closePanelIfNarrow();
+  }
+
+  private deleteSavedView(id: string) {
+    const next = this.savedViews.filter((v) => v.id !== id);
+    this.savedViews = next;
+    writeStorageJson(SAVED_VIEWS_KEY, next);
+  }
+
+  private renderViewsTab(_catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
+    return html`<div class="panel-subview">
+      <form
+        class="views-save-form"
+        @submit=${(e: Event) => {
+          e.preventDefault();
+          this.saveCurrentView();
+        }}
+      >
+        <input
+          type="text"
+          .value=${this.newViewName}
+          placeholder=${s.savedViewPlaceholder}
+          aria-label=${s.savedViewPlaceholder}
+          @input=${(e: Event) => (this.newViewName = (e.target as HTMLInputElement).value)}
+        />
+        <button type="submit" class="btn small primary" ?disabled=${!viewer}>
+          ${icons.plus}<span>${s.saveCurrentView}</span>
+        </button>
+      </form>
+      ${this.savedViews.length
+        ? html`<ul class="views-list">
+            ${this.savedViews.map(
+              (v) => html`<li class="view-card">
+                <div class="view-card-info">
+                  <span class="view-card-title">${v.name}</span>
+                  <span class="view-card-meta">
+                    ${v.sex === 'female' ? s.sexFemaleShort : s.sexMaleShort} · ${new Date(v.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+                <div class="view-card-actions">
+                  <button type="button" class="btn small" ?disabled=${!viewer} @click=${() => void this.openSavedView(v)}>
+                    ${s.openView}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn small ghost icon-only"
+                    aria-label=${`${s.deleteView}: ${v.name}`}
+                    title=${s.deleteView}
+                    @click=${() => this.deleteSavedView(v.id)}
+                  >
+                    ${icons.trash}
+                  </button>
+                </div>
+              </li>`,
+            )}
+          </ul>`
+        : html`<p class="empty-hint">${icons.sceneSave}<span>${s.viewsEmpty}</span></p>`}
+    </div>`;
+  }
+
+  /** Left column: visual systems, tree with visibility filter, bookmarks, saved views, 3D quiz. */
   private renderPanel() {
     const s = this.text;
     const catalog = this.catalogValue;
     const viewer = this.viewerValue;
-    const uiLang = this.uiLanguage;
     const pinCount = catalog
       ? this.bookmarks.filter((id) => {
           const node = catalog.get(id);
           return Boolean(node && isStructureVisibleForSex(catalog.index, node, this.currentSex));
         }).length
       : 0;
+    const viewCount = this.savedViews.length;
     return html`<aside class="panel" id="panel" ?data-open=${this.panelOpen} aria-label=${s.treeLabel} @keydown=${this.onPanelKeyDown}>
       <div class="panel-head">
         <h2>${s.systems}</h2>
@@ -2666,6 +3699,15 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       <div class="visibility-status">${this.renderVisibilityStatus()}</div>
       ${catalog
         ? html`<div class="panel-tabs" role="tablist" aria-label=${s.systems}>
+            <button
+              type="button"
+              class="panel-tab"
+              role="tab"
+              aria-selected=${String(this.panelTab === 'systems')}
+              @click=${() => (this.panelTab = 'systems')}
+            >
+              ${icons.grid}<span>${s.tabSystems}</span>
+            </button>
             <button
               type="button"
               class="panel-tab"
@@ -2688,10 +3730,32 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
               type="button"
               class="panel-tab"
               role="tab"
+              aria-selected=${String(this.panelTab === 'views')}
+              @click=${() => (this.panelTab = 'views')}
+            >
+              ${icons.sceneSave}<span>${s.tabViews}</span>${viewCount ? html`<span class="panel-tab-count">${viewCount}</span>` : nothing}
+            </button>
+            <button
+              type="button"
+              class="panel-tab"
+              role="tab"
               aria-selected=${String(this.panelTab === 'quiz')}
               @click=${() => (this.panelTab = 'quiz')}
             >
               ${icons.quiz}<span>${s.tabQuiz}</span>
+            </button>
+          </div>`
+        : nothing}
+      ${this.panelTab === 'systems' ? this.renderSystemsTab(catalog, viewer, s) : nothing}
+      ${this.panelTab === 'tree'
+        ? html`<div class="tree-toolbar">
+            <button
+              type="button"
+              class="tree-filter-btn"
+              aria-pressed=${String(this.treeVisibleOnly)}
+              @click=${() => (this.treeVisibleOnly = !this.treeVisibleOnly)}
+            >
+              ${icons.filterEye}<span>${s.treeVisibleOnly}</span>
             </button>
           </div>`
         : nothing}
@@ -2702,6 +3766,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         .latin=${this.currentLatin}
         .sex=${this.currentSex}
         .strings=${s}
+        .visibleOnly=${this.treeVisibleOnly}
         .provider=${this.webgl2 ? this.provider : null}
         .selected=${viewer ? viewer.selection : this.selection}
         .revision=${this.revision}
@@ -2709,16 +3774,9 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         @tree-visibility=${this.onTreeVisibility}
       ></svitylo-anatomy-tree>
       ${this.panelTab === 'pins' ? this.renderBookmarksTab(catalog, viewer, s) : nothing}
+      ${this.panelTab === 'views' ? this.renderViewsTab(catalog, viewer, s) : nothing}
       ${this.panelTab === 'quiz' ? this.renderQuizTab(catalog, viewer, s) : nothing}
       <div class="panel-status">${this.statusInPanel ? html`${this.renderProgress()}${this.renderNotice()}` : nothing}</div>
-      ${catalog
-        ? html`<p class="panel-notice">
-            ${catalog.manifest.notices.data?.[uiLang] ?? catalog.manifest.notices.data?.en ?? ''} ${s.reviewNotice}
-            ${this.currentLang === 'uk' && catalog.names.policy.ukrainian === 'any'
-              ? html`<span class="legend"><span class="sample" aria-hidden="true">${s.draftSample}</span> — ${s.draftLegend}</span>`
-              : nothing}
-          </p>`
-        : nothing}
       <div
         class="resize-handle"
         role="separator"
@@ -2752,7 +3810,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       ${cssProps(this.leftWidth ? { '--_left-size': `${this.leftWidth}px` } : {})}
     >
       ${this.renderHeader()} ${this.renderPanel()} ${this.renderStage()} ${this.renderSelection()}
-      ${this.renderSources()} ${this.renderShare()}
+      ${this.renderShare()} ${this.renderSnapshotDialog()}
       <div class="sr-only announcer" role="status" aria-live="polite">${this.announcement}</div>
     </div>`;
   }

@@ -84,4 +84,28 @@ export const icons = {
   sysInsertions: icon(svg`<circle cx="7" cy="7" r="2.5"></circle><circle cx="17" cy="17" r="2.5"></circle><line x1="9" y1="9" x2="15" y2="15" stroke-dasharray="2 2"></line>`),
   maleSymbol: icon(svg`<circle cx="10" cy="14" r="5"></circle><line x1="13.6" y1="10.4" x2="19" y2="5"></line><polyline points="14 5 19 5 19 10"></polyline>`),
   femaleSymbol: icon(svg`<circle cx="12" cy="9" r="5"></circle><line x1="12" y1="14" x2="12" y2="21"></line><line x1="9" y1="18" x2="15" y2="18"></line>`),
+  grid: icon(svg`<rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="8" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect><rect x="13" y="13" width="8" height="8" rx="1.5"></rect>`),
+  chevronLeft: icon(svg`<polyline points="15 6 9 12 15 18"></polyline>`),
+  tag3d: icon(svg`<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><circle cx="7" cy="7" r="1.5" fill="currentColor"></circle>`),
+  camera: icon(svg`<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle>`),
+  pen: icon(svg`<path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>`),
+  arrowTool: icon(svg`<line x1="5" y1="19" x2="19" y2="5"></line><polyline points="10 5 19 5 19 14"></polyline>`),
+  circleTool: icon(svg`<circle cx="12" cy="12" r="8"></circle>`),
+  trash: icon(svg`<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>`),
+  sceneSave: icon(svg`<rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="12" cy="12" r="3"></circle><line x1="7" y1="8" x2="7.01" y2="8"></line>`),
+  filterEye: icon(svg`<polygon points="3 5 21 5 14 13 14 19 10 21 10 13 3 5"></polygon>`),
+  depthPeel: icon(svg`<polygon points="12 2 22 7 12 12 2 7 12 2"></polygon><polyline points="2 12 12 17 22 12"></polyline><polyline points="2 17 12 22 22 17"></polyline>`),
 };
+
+export const SYSTEM_ICONS: Record<string, ReturnType<typeof icon>> = {
+  regions: icons.sysRegions,
+  muscular: icons.sysMuscular,
+  skeletal: icons.sysSkeletal,
+  joints: icons.sysJoints,
+  cardiovascular: icons.sysCardio,
+  visceral: icons.sysVisceral,
+  nervous: icons.sysNervous,
+  lymphoid: icons.sysLymphoid,
+  insertions: icons.sysInsertions,
+};
+

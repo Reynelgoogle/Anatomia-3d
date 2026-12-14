@@ -28,8 +28,8 @@ import { isStructureVisibleForSex, subtreeUnitsForSex, type AnatomySex } from '.
 import type { IndexedStructure } from '../core/catalog/structure-index.js';
 import type { Lang } from '../schema/index.js';
 import type { UiStrings } from './i18n.js';
-import { icons } from './icons.js';
-import { latinAlongside, nameFlag, nameFlagLabel } from './name-flags.js';
+import { icons, SYSTEM_ICONS } from './icons.js';
+import { latinAlongside } from './name-flags.js';
 
 export type DisplayState = 'hidden' | 'opaque' | 'ghost' | 'mixed' | 'absent';
 export type LoadState = 'none' | 'loading' | 'ready' | 'failed' | 'partial';
@@ -65,6 +65,7 @@ export class AtlasTree extends LitElement {
     strings: { attribute: false },
     provider: { attribute: false },
     selected: { attribute: false },
+    visibleOnly: { attribute: false },
     revision: { attribute: false },
     scrollTopValue: { state: true },
     viewportHeight: { state: true },
@@ -80,6 +81,7 @@ export class AtlasTree extends LitElement {
   declare strings: UiStrings;
   declare provider: TreeStateProvider | null;
   declare selected: string[];
+  declare visibleOnly: boolean;
   declare revision: number;
   declare scrollTopValue: number;
   declare viewportHeight: number;
@@ -99,6 +101,7 @@ export class AtlasTree extends LitElement {
     this.sex = 'male';
     this.provider = null;
     this.selected = [];
+    this.visibleOnly = false;
     this.revision = 0;
     this.scrollTopValue = 0;
     this.viewportHeight = 600;
@@ -230,6 +233,27 @@ export class AtlasTree extends LitElement {
       margin-right: 7px;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
     }
+    .sys-icon-wrap {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      margin-right: 7px;
+      border-radius: 6px;
+      background: var(--_surface-3, #e5e7eb);
+    }
+    .sys-icon-wrap .icon {
+      width: 14px;
+      height: 14px;
+    }
+    .tree-empty {
+      margin: 24px 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--_muted, #6b7280);
+      text-align: center;
+    }
     .label {
       flex: 1;
       min-width: 0;
@@ -257,13 +281,6 @@ export class AtlasTree extends LitElement {
     .row[aria-selected='true'] .latin {
       color: inherit;
       opacity: 0.8;
-    }
-    /* Unreviewed Ukrainian names and names flagged for correction: a dotted underline, no label. */
-    .unverified {
-      text-decoration: underline dotted;
-      text-decoration-color: var(--_draft-line, #e3a008);
-      text-decoration-thickness: 2px;
-      text-underline-offset: 3px;
     }
     .lang {
       font-size: 11px;
@@ -351,10 +368,16 @@ export class AtlasTree extends LitElement {
     if (this.focusIndex >= this.rows.length) this.focusIndex = Math.max(0, this.rows.length - 1);
   }
 
+  private matchesVisibilityFilter(node: IndexedStructure): boolean {
+    if (!this.visibleOnly || !this.provider) return true;
+    const d = this.provider.display(node.id);
+    return d === 'opaque' || d === 'ghost' || d === 'mixed';
+  }
+
   private visibleChildren(node: IndexedStructure): IndexedStructure[] {
     if (!this.catalog) return node.children;
     const index = this.catalog.index;
-    return node.children.filter((c) => isStructureVisibleForSex(index, c, this.sex));
+    return node.children.filter((c) => isStructureVisibleForSex(index, c, this.sex) && this.matchesVisibilityFilter(c));
   }
 
   private flatten(): Row[] {
@@ -362,7 +385,7 @@ export class AtlasTree extends LitElement {
     if (!this.catalog) return out;
     const index = this.catalog.index;
     const visit = (nodes: IndexedStructure[], depth: number) => {
-      const visible = nodes.filter((n) => isStructureVisibleForSex(index, n, this.sex));
+      const visible = nodes.filter((n) => isStructureVisibleForSex(index, n, this.sex) && this.matchesVisibilityFilter(n));
       visible.forEach((node, i) => {
         out.push({ node, depth, posinset: i + 1, setsize: visible.length });
         if (this.expanded.has(node.id)) {
@@ -479,8 +502,6 @@ export class AtlasTree extends LitElement {
     const parts = [name?.text ?? node.id];
     if (node.side === 'left' || node.side === 'right') parts.push(`(${this.strings.sides[node.side]})`);
     if (name?.fallback) parts.push(`[${name.lang}]`);
-    const flag = nameFlag(name);
-    if (flag) parts.push(`(${nameFlagLabel(flag, this.strings)})`);
     const latin = this.latin ? latinAlongside(this.catalog!, node.id, name) : null;
     return latin ? `${parts.join(' ')}, ${latin}` : parts.join(' ');
   }
@@ -489,13 +510,10 @@ export class AtlasTree extends LitElement {
   private label(node: IndexedStructure) {
     const name = this.catalog!.names.display(node.id, this.lang);
     if (!name) return html`<span class="label"><span class="name">${node.id}</span></span>`;
-    const flag = nameFlag(name);
-    // Marked names are underlined without a tooltip; the legend below the tree explains the mark.
-    const text = flag ? html`<span class="unverified">${name.text}</span>` : name.text;
     const latin = this.latin ? latinAlongside(this.catalog!, node.id, name) : null;
     return html`<span class="label"
       ><span class="name" lang=${name.lang}
-        >${text}${node.side === 'left' || node.side === 'right'
+        >${name.text}${node.side === 'left' || node.side === 'right'
           ? html` <span class="lang">(${this.strings.sides[node.side]})</span>`
           : nothing}${name.fallback ? html`<span class="lang" aria-hidden="true">${name.lang}</span>` : nothing}</span
       >${this.latin ? html`<span class="latin" lang="la">${latin ?? ' '}</span>` : nothing}</span
@@ -522,7 +540,9 @@ export class AtlasTree extends LitElement {
         this.hideTip();
       }}
     >
-      <div class="spacer" ${cssProps({ height: `${total * h}px` })}>
+      ${total === 0 && this.visibleOnly
+        ? html`<p class="tree-empty">${s.treeVisibleEmpty}</p>`
+        : html`<div class="spacer" ${cssProps({ height: `${total * h}px` })}>
         ${indices.map((i) => {
           const row = this.rows[i];
           if (!row) return nothing;
@@ -535,6 +555,7 @@ export class AtlasTree extends LitElement {
           const selected = this.selected.includes(node.id);
           const eyeLabel = display === 'opaque' || display === 'ghost' || display === 'mixed' ? s.hide : s.show;
           const sysColor = row.depth === 0 ? this.catalog!.system(node.id)?.color : undefined;
+          const sysIcon = row.depth === 0 ? SYSTEM_ICONS[node.id] : undefined;
           return html`<div
             class="row"
             role="treeitem"
@@ -584,7 +605,11 @@ export class AtlasTree extends LitElement {
                   ${display === 'hidden' ? icons.eyeOff : display === 'absent' ? icons.eyeAdd : icons.eye}
                 </button>`
               : html`<span class="eye" aria-hidden="true"></span>`}
-            ${sysColor ? html`<span class="sys-dot" aria-hidden="true" ${cssProps({ background: sysColor })}></span>` : nothing}
+            ${sysIcon
+              ? html`<span class="sys-icon-wrap" aria-hidden="true" ${cssProps(sysColor ? { color: sysColor } : {})}>${sysIcon}</span>`
+              : sysColor
+                ? html`<span class="sys-dot" aria-hidden="true" ${cssProps({ background: sysColor })}></span>`
+                : nothing}
             ${this.label(node)}
             ${!hasGeometry
               ? html`<span class="badge">${s.noGeometry}</span>`
@@ -595,7 +620,7 @@ export class AtlasTree extends LitElement {
                   : nothing}
           </div>`;
         })}
-      </div>
+      </div>`}
     </div>
     ${this.tip
       ? html`<div class="tooltip" role="tooltip" aria-hidden="true" ${cssProps({ left: `${Math.round(this.tip.x)}px`, top: `${Math.round(this.tip.y)}px` })}>

@@ -22,3 +22,5 @@
  * Contributor(s): see the source history and accompanying copyright notices.
  */
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
+

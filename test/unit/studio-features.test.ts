@@ -15,7 +15,10 @@ import {
   type ClipRange,
   type InteractionMode,
 } from '@authorod/svitylo-3d-anatomy-atlas/core';
+import { decodeState, encodeState, type ViewState } from '../../packages/atlas/src/schema/index.js';
 import { UI_STRINGS, resolveStrings } from '../../packages/atlas/src/ui/i18n.js';
+import { SYSTEM_ICONS } from '../../packages/atlas/src/ui/icons.js';
+import { BODY_REGIONS, DEPTH_LAYERS, staggerProjectedLabels } from '../../packages/atlas/src/ui/presets.js';
 import { loadFixtureCatalog, loadReleaseCatalog } from './helpers.js';
 
 describe('studio dissection & fade state', () => {
@@ -69,11 +72,74 @@ describe('multilingual studio strings', () => {
         }
       }
       expect(s.toggleSystemHint('Skeletal', true)).toContain('Skeletal');
+      expect(s.partsCount(7)).toContain('7');
       expect(s.substructures(4)).toContain('4');
       expect(s.quizPromptLocate('Femur')).toContain('Femur');
       expect(s.quizIncorrect('Femur')).toContain('Femur');
       expect(s.quizScore(3, 5, 2)).toContain('3');
     }
+  });
+});
+
+describe('visual systems explorer, body region presets, depth layers & 3D labels', () => {
+  it('covers every release manifest system with a distinct SVG icon and valid region/depth presets', async () => {
+    const catalog = await loadReleaseCatalog();
+    for (const sys of catalog.manifest.systems) {
+      expect(SYSTEM_ICONS[sys.id], `SYSTEM_ICONS.${sys.id}`).toBeDefined();
+    }
+
+    for (const region of BODY_REGIONS) {
+      expect(region.ids.length).toBeGreaterThan(0);
+      for (const id of region.ids) {
+        expect(catalog.get(id), `region ${region.id} -> ${id}`).toBeDefined();
+      }
+      const maleValid = region.ids.filter((id) => isStructureVisibleForSex(catalog.index, catalog.get(id)!, 'male'));
+      const femaleValid = region.ids.filter((id) => isStructureVisibleForSex(catalog.index, catalog.get(id)!, 'female'));
+      expect(maleValid.length, `${region.id} male`).toBeGreaterThan(0);
+      expect(femaleValid.length, `${region.id} female`).toBeGreaterThan(0);
+    }
+
+    for (const depth of DEPTH_LAYERS) {
+      if (depth.systems === null) continue;
+      expect(depth.systems.length).toBeGreaterThan(0);
+      for (const sysId of depth.systems) {
+        expect(catalog.get(sysId), `depth ${depth.id} -> ${sysId}`).toBeDefined();
+      }
+    }
+  });
+
+  it('staggers nearby projected 3D labels vertically without overlap and clamps inside viewport', () => {
+    const placed = staggerProjectedLabels(
+      [
+        { id: 'a', label: 'Heart', selected: true, x: 200, y: 200 },
+        { id: 'b', label: 'Aorta', selected: false, x: 205, y: 204 },
+        { id: 'c', label: 'Lung', selected: false, x: 1180, y: 780 },
+      ],
+      1200,
+      800,
+    );
+    expect(placed).toHaveLength(3);
+    const a = placed.find((p) => p.id === 'a')!;
+    const b = placed.find((p) => p.id === 'b')!;
+    const c = placed.find((p) => p.id === 'c')!;
+    expect(Math.abs(a.ly - b.ly)).toBeGreaterThanOrEqual(28);
+    expect(c.lx).toBeLessThanOrEqual(1200 - 205);
+    expect(c.ly).toBeLessThanOrEqual(800 - 70);
+  });
+
+  it('round-trips complete scene ViewState for offline saved views', async () => {
+    const state: ViewState = {
+      v: 2,
+      data: { model: 'adult-male', version: '1.2.0' },
+      scene: ['skeletal.cranium', 'visceral.uterus'],
+      selected: ['visceral.uterus'],
+      camera: { position: [0, 0.8, 1.9], target: [0, 0.7, 0] },
+    };
+    const encoded = await encodeState(state);
+    const decoded = await decodeState(encoded);
+    expect(decoded.scene).toEqual(state.scene);
+    expect(decoded.selected).toEqual(state.selected);
+    expect(decoded.camera).toEqual(state.camera);
   });
 });
 
