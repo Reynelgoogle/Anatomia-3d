@@ -24,7 +24,7 @@
 import type { Quality } from '../../schema/index.js';
 import { AtlasError } from '../errors.js';
 import type { LoadPhase, ProgressEvent } from '../events.js';
-import { sha256Hex } from '../util/hash.js';
+import { verifyIntegrity } from '../util/hash.js';
 
 export interface ChunkSource {
   chunk: number;
@@ -335,15 +335,8 @@ export class ResourceManager<T> {
       }
       const bytes = await this.readBody(response, entry, controller.signal);
       if (controller.signal.aborted) return;
-      if (bytes.byteLength !== source.bytes) {
-        throw new AtlasError('FILE_INTEGRITY', `File size does not match the manifest: ${source.id}`, {
-          files: [source.id],
-          recoverable: true,
-        });
-      }
-      const digest = await sha256Hex(bytes);
-      if (digest !== null && digest !== source.sha256) {
-        throw new AtlasError('FILE_INTEGRITY', `Checksum does not match the manifest: ${source.id}`, {
+      if (!(await verifyIntegrity(bytes, source.sha256, source.bytes))) {
+        throw new AtlasError('FILE_INTEGRITY', `File integrity check failed: ${source.id}`, {
           files: [source.id],
           recoverable: true,
         });

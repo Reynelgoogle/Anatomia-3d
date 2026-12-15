@@ -37,7 +37,7 @@ import {
   type SystemEntry,
 } from '../../schema/index.js';
 import { AtlasError, toAtlasError } from '../errors.js';
-import { sha256Hex } from '../util/hash.js';
+import { verifyIntegrity } from '../util/hash.js';
 import { NameResolver, type NamePolicy } from './names.js';
 import { SearchIndex } from './search.js';
 import { StructureIndex, type IndexedStructure } from './structure-index.js';
@@ -240,12 +240,8 @@ export class AtlasCatalog {
 }
 
 async function verifyFile(bytes: Uint8Array, ref: FileRef, url: string) {
-  if (bytes.byteLength !== ref.bytes) {
-    throw new AtlasError('FILE_INTEGRITY', `File size does not match the manifest: ${ref.path}`, { files: [url] });
-  }
-  const digest = await sha256Hex(bytes);
-  if (digest !== null && digest !== ref.sha256) {
-    throw new AtlasError('FILE_INTEGRITY', `Checksum does not match the manifest: ${ref.path}`, { files: [url] });
+  if (!(await verifyIntegrity(bytes, ref.sha256, ref.bytes, { allowCrLfNormalization: true }))) {
+    throw new AtlasError('FILE_INTEGRITY', `File integrity check failed: ${ref.path}`, { files: [url] });
   }
 }
 

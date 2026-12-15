@@ -38,9 +38,9 @@
  * needs them). Nothing runs automatically on install.
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
 const require = createRequire(import.meta.url);
 
@@ -49,8 +49,36 @@ function fail(message, code = 1) {
   process.exit(code);
 }
 
+function sha256buf(buf) {
+  return createHash('sha256').update(buf).digest('hex');
+}
+
 function sha256(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
+  return sha256buf(readFileSync(path));
+}
+
+function lfNormalized(buf, path) {
+  if (!['.json', '.md', '.txt'].includes(extname(path).toLowerCase())) return null;
+  if (!buf.includes(13)) return null;
+  const lf = Buffer.from(buf.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  return lf.equals(buf) ? null : lf;
+}
+
+/** Accept exact bytes, or the LF-normalized bytes (Windows git CRLF checkouts). */
+function matchesSha256(path, expected, relativePath) {
+  const buf = readFileSync(path);
+  if (sha256buf(buf) === expected) return true;
+  const lf = lfNormalized(buf, relativePath);
+  return lf !== null && sha256buf(lf) === expected;
+}
+
+/** Read bytes that verify against expected hash (normalizes CRLF->LF when needed). */
+function readVerifiedBytes(path, expected, relativePath) {
+  const buf = readFileSync(path);
+  if (sha256buf(buf) === expected) return buf;
+  const lf = lfNormalized(buf, relativePath);
+  if (lf !== null && sha256buf(lf) === expected) return lf;
+  return buf;
 }
 
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
@@ -60,7 +88,8 @@ function parseSums(dir) {
   const file = join(dir, 'SHA256SUMS');
   if (!existsSync(file)) return { error: `${file} is missing` };
   const sums = new Map();
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const raw of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const line = raw.trimEnd();
     if (!line.trim()) continue;
     const match = /^([0-9a-f]{64}) {2}(.+)$/.exec(line);
     if (!match) return { error: `malformed line in ${file}: ${line.slice(0, 80)}` };
@@ -102,7 +131,7 @@ function verifyDir(dir, { extra = true } = {}) {
   for (const [path, hash] of sums) {
     const full = join(dir, path);
     if (!existsSync(full)) problems.push(`missing: ${path}`);
-    else if (sha256(full) !== hash) problems.push(`checksum mismatch: ${path}`);
+    else if (!matchesSha256(full, hash, path)) problems.push(`checksum mismatch: ${path}`);
   }
   if (extra) for (const f of files) if (!sums.has(f)) problems.push(`not listed in SHA256SUMS: ${f}`);
   return problems;
@@ -254,7 +283,14 @@ if (command === 'export-assets') {
     for (const file of files) {
       const to = join(dest, file);
       mkdirSync(dirname(to), { recursive: true });
-      copyFileSync(join(source, file), to);
+      const from = join(source, file);
+      const expected = sums.get(file);
+      if (expected) {
+        const buf = readVerifiedBytes(from, expected, file);
+        writeFileSync(to, buf);
+      } else {
+        copyFileSync(from, to);
+      }
     }
     const copiedProblems = verifyDir(dest, { extra: false });
     if (copiedProblems.length) fail(`verification after copy failed:\n  ${copiedProblems.join('\n  ')}`);

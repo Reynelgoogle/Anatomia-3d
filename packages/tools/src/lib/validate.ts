@@ -22,7 +22,7 @@
  * Contributor(s): see the source history and accompanying copyright notices.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { extname, join, relative } from 'node:path';
 import {
   DictionarySchema,
   ManifestSchema,
@@ -94,6 +94,20 @@ function listFiles(dir: string): string[] {
   return out.sort();
 }
 
+function normalizedTextBytes(bytes: Buffer, path: string): Buffer | null {
+  if (!['.json', '.md', '.txt'].includes(extname(path).toLowerCase()) || !bytes.includes(13)) return null;
+  const normalized = Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  return normalized.equals(bytes) ? null : normalized;
+}
+
+function matchesFileHash(bytes: Buffer, path: string, expected: string, expectedBytes?: number): boolean {
+  if ((expectedBytes === undefined || bytes.byteLength === expectedBytes) && sha256(bytes) === expected) return true;
+  const normalized = normalizedTextBytes(bytes, path);
+  return normalized !== null
+    && (expectedBytes === undefined || normalized.byteLength === expectedBytes)
+    && sha256(normalized) === expected;
+}
+
 /**
  * Technical validation of a data release: schema and referential integrity, files and
  * checksums, GLB validity and the ID ↔ mesh mapping, scale and orientation, quality levels,
@@ -122,7 +136,7 @@ export async function validateRelease(dir: string, options: ValidationOptions = 
   const listed = new Map<string, string>();
   if (!existsSync(sumsPath)) errors.push('SHA256SUMS missing');
   else {
-    for (const line of readFileSync(sumsPath, 'utf8').split('\n')) {
+    for (const line of readFileSync(sumsPath, 'utf8').split(/\r?\n/)) {
       if (!line.trim()) continue;
       const match = /^([0-9a-f]{64}) {2}(.+)$/.exec(line);
       if (!match) {
@@ -138,7 +152,7 @@ export async function validateRelease(dir: string, options: ValidationOptions = 
     if (!isSafeRelativePath(file)) errors.push(`unsafe file name: ${file}`);
     const expected = listed.get(file);
     if (!expected) errors.push(`file not listed in SHA256SUMS: ${file}`);
-    else if (sha256(readFileSync(join(dir, file))) !== expected) errors.push(`checksum mismatch: ${file}`);
+    else if (!matchesFileHash(readFileSync(join(dir, file)), file, expected)) errors.push(`checksum mismatch: ${file}`);
   }
   for (const file of listed.keys()) if (!present.includes(file)) errors.push(`listed file missing: ${file}`);
 
@@ -149,8 +163,7 @@ export async function validateRelease(dir: string, options: ValidationOptions = 
       return null;
     }
     const bytes = readFileSync(p);
-    if (bytes.byteLength !== ref.bytes) errors.push(`${what}: size mismatch for ${ref.path}`);
-    if (sha256(bytes) !== ref.sha256) errors.push(`${what}: checksum mismatch for ${ref.path}`);
+    if (!matchesFileHash(bytes, ref.path, ref.sha256, ref.bytes)) errors.push(`${what}: size or checksum mismatch for ${ref.path}`);
     return bytes;
   };
 
