@@ -295,6 +295,11 @@ export interface UiStrings {
   screenshotBgTransparent: string;
   screenshotIncludeOverlays: string;
   screenshotDownload: string;
+  studyMode: string;
+  studySummary: string;
+  studyFunction: string;
+  studyRelations: string;
+  studyClinical: string;
 }
 
 const uk: UiStrings = {
@@ -576,6 +581,11 @@ const uk: UiStrings = {
   screenshotBgTransparent: 'Прозорий фон',
   screenshotIncludeOverlays: 'Включити 3D-мітки та нотатки',
   screenshotDownload: 'Завантажити PNG',
+  studyMode: 'Режим навчання',
+  studySummary: 'Опис',
+  studyFunction: 'Функція',
+  studyRelations: 'Анатомічні зв’язки',
+  studyClinical: 'Клінічна примітка',
 };
 
 const en: UiStrings = {
@@ -852,6 +862,11 @@ const en: UiStrings = {
   screenshotBgTransparent: 'Transparent background',
   screenshotIncludeOverlays: 'Include 3D labels & annotations',
   screenshotDownload: 'Download PNG',
+  studyMode: 'Study Mode',
+  studySummary: 'Overview',
+  studyFunction: 'Function',
+  studyRelations: 'Anatomical relations',
+  studyClinical: 'Clinical note',
 };
 
 const es: UiStrings = {
@@ -1132,6 +1147,11 @@ const es: UiStrings = {
   screenshotBgTransparent: 'Fondo transparente',
   screenshotIncludeOverlays: 'Incluir etiquetas 3D y anotaciones',
   screenshotDownload: 'Descargar PNG',
+  studyMode: 'Modo Estudio',
+  studySummary: 'Resumen anatómico',
+  studyFunction: 'Función principal',
+  studyRelations: 'Relaciones anatómicas',
+  studyClinical: 'Dato clínico',
 };
 
 export const UI_STRINGS: Record<UiLang, UiStrings> = { uk, en, es };

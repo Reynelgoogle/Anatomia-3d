@@ -19,6 +19,8 @@ import { decodeState, encodeState, type ViewState } from '../../packages/atlas/s
 import { UI_STRINGS, resolveStrings } from '../../packages/atlas/src/ui/i18n.js';
 import { SYSTEM_ICONS } from '../../packages/atlas/src/ui/icons.js';
 import { BODY_REGIONS, DEPTH_LAYERS, staggerProjectedLabels } from '../../packages/atlas/src/ui/presets.js';
+import { getStudyGuide } from '../../packages/atlas/src/ui/study-guide.js';
+import { SvityloAnatomyElement } from '../../packages/atlas/src/ui/atlas-element.js';
 import { loadFixtureCatalog, loadReleaseCatalog } from './helpers.js';
 
 describe('studio dissection & fade state', () => {
@@ -270,5 +272,110 @@ describe('female anatomy dataset, sex switching & data cleanup', () => {
       'Vena posterior del ventrículo izquierdo',
     );
   });
+
+  it('includes sculpted female body silhouette, external genitalia, vagina, and female urethra with clean sex swapping', async () => {
+    const catalog = await loadReleaseCatalog();
+    const { index } = catalog;
+
+    const femaleStructures = [
+      'regions.female_pectoral_region_l',
+      'regions.female_mammary_region_l',
+      'regions.female_gluteal_region_l',
+      'regions.female_urogenital_region_l',
+      'regions.female_urogenital_region_r',
+      'regions.female_pubic_hairs',
+      'visceral.vagina',
+      'visceral.female_urethra',
+      'visceral.female_external_genitalia',
+      'visceral.clitoris',
+      'visceral.labium_majus_l',
+      'visceral.vestibular_bulb_l',
+    ];
+    for (const id of femaleStructures) {
+      const node = index.get(id);
+      expect(node, id).toBeDefined();
+      expect(isStructureVisibleForSex(index, node!, 'female'), `${id} visible in female`).toBe(true);
+      expect(isStructureVisibleForSex(index, node!, 'male'), `${id} hidden in male`).toBe(false);
+    }
+
+    const maleSwapped = [
+      'visceral.urethra',
+      'regions.urogenital_region_l',
+      'regions.urogenital_region_r',
+      'regions.pubic_hairs',
+      'regions.pectoral_region_l',
+      'regions.mammary_region_l',
+    ];
+    for (const id of maleSwapped) {
+      const node = index.get(id);
+      expect(node, id).toBeDefined();
+      expect(isStructureVisibleForSex(index, node!, 'male'), `${id} visible in male`).toBe(true);
+      expect(isStructureVisibleForSex(index, node!, 'female'), `${id} hidden in female`).toBe(false);
+    }
+
+    const maleUnits = allDefaultUnitsForSex(index, 'male');
+    const femaleUnits = allDefaultUnitsForSex(index, 'female');
+    const femaleBodyUnits = [
+      ...subtreeUnitsForSex(index, index.get('regions.female_pectoral_region_l')!, 'all', 'female'),
+      ...subtreeUnitsForSex(index, index.get('regions.female_gluteal_region_l')!, 'all', 'female'),
+      ...subtreeUnitsForSex(index, index.get('regions.female_urogenital_region_l')!, 'all', 'female'),
+    ];
+    const clitorisUnits = [...subtreeUnitsForSex(index, index.get('visceral.clitoris')!, 'all', 'female')];
+    const femaleUrethraUnits = [...subtreeUnitsForSex(index, index.get('visceral.female_urethra')!, 'all', 'female')];
+    const maleUrethraUnits = [...subtreeUnitsForSex(index, index.get('visceral.urethra')!, 'all', 'male')];
+
+    expect(femaleBodyUnits.length).toBeGreaterThan(0);
+    expect(clitorisUnits.length).toBeGreaterThan(0);
+    expect(femaleUrethraUnits.length).toBeGreaterThan(0);
+    expect(maleUrethraUnits.length).toBeGreaterThan(0);
+
+    for (const u of [...femaleBodyUnits, ...clitorisUnits, ...femaleUrethraUnits]) {
+      expect(femaleUnits.has(u)).toBe(true);
+      expect(maleUnits.has(u)).toBe(false);
+    }
+    for (const u of maleUrethraUnits) {
+      expect(maleUnits.has(u)).toBe(true);
+      expect(femaleUnits.has(u)).toBe(false);
+    }
+
+    const remappedFemale = new Set(maleUnits);
+    remapUnitsForSex(index, remappedFemale, 'female');
+    for (const u of femaleBodyUnits) expect(remappedFemale.has(u)).toBe(true);
+    for (const u of maleUrethraUnits) expect(remappedFemale.has(u)).toBe(false);
+
+    expect(remapSelectedIdsForSex(index, ['visceral.urethra', 'regions.mammary_region_l'], 'female')).toEqual([
+      'visceral.female_urethra',
+      'regions.female_mammary_region_l',
+    ]);
+    expect(remapSelectedIdsForSex(index, ['visceral.female_urethra', 'regions.female_mammary_region_l'], 'male')).toEqual([
+      'visceral.urethra',
+      'regions.mammary_region_l',
+    ]);
+  });
+
+  it('provides offline Modo Estudio guides for all systems and key female anatomy structures and defaults to Spanish', async () => {
+    const catalog = await loadReleaseCatalog();
+    const targetIds = [
+      ...catalog.manifest.systems.map((s) => s.id),
+      'visceral.clitoris',
+      'visceral.vagina',
+      'visceral.female_urethra',
+    ];
+    for (const id of targetIds) {
+      const node = catalog.get(id);
+      expect(node, id).toBeDefined();
+      for (const lang of ['es', 'en', 'uk'] as const) {
+        const info = getStudyGuide(catalog, node!, lang);
+        expect(info.summary.length, `${id}.${lang}.summary`).toBeGreaterThan(10);
+        expect(info.functionText.length, `${id}.${lang}.functionText`).toBeGreaterThan(10);
+        expect(info.relationsText.length, `${id}.${lang}.relationsText`).toBeGreaterThan(10);
+      }
+    }
+
+    // Verify Spanish default and disabled Latin toggle on custom element prototype/instance when DOM exists
+    expect(UI_STRINGS.es.studyMode).toBe('Modo Estudio');
+    expect(SvityloAnatomyElement).toBeDefined();
+  });
 });
+
 

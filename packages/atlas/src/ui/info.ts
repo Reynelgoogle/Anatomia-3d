@@ -29,7 +29,7 @@ import type { Lang } from '../schema/index.js';
 import { cssProps } from './css-props.js';
 import type { UiStrings } from './i18n.js';
 import { icons } from './icons.js';
-import { latinAlongside } from './name-flags.js';
+import { getStudyGuide } from './study-guide.js';
 import type { DisplayState } from './tree.js';
 
 export type InfoAction =
@@ -109,7 +109,7 @@ export class AtlasInfo extends LitElement {
   constructor() {
     super();
     this.catalog = null;
-    this.lang = 'en';
+    this.lang = 'es';
     this.sex = 'male';
     this.structureId = null;
     this.display = 'absent';
@@ -437,6 +437,83 @@ export class AtlasInfo extends LitElement {
       clip: rect(0 0 0 0);
       white-space: nowrap;
     }
+    .study-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 11px;
+      border: 1px solid color-mix(in srgb, var(--_primary, #0151fe) 22%, var(--_line, #e5e7eb));
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--_soft, #e5edff) 38%, var(--_surface-2, #f9fafb));
+    }
+    .study-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .study-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--_on-soft, #003ab6);
+    }
+    .study-badge .icon {
+      width: 14px;
+      height: 14px;
+    }
+    .study-summary {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--_text, #111827);
+    }
+    .study-dl {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+    }
+    .study-dl div {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .study-dl dt {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--_muted, #6b7280);
+    }
+    .study-dl dd {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--_text-2, #374151);
+    }
+    .study-clinical {
+      margin: 0;
+      padding: 7px 9px;
+      border-left: 3px solid var(--_primary, #0151fe);
+      border-radius: 6px;
+      background: var(--_surface, #ffffff);
+      font-size: 12px;
+      line-height: 1.42;
+      color: var(--_text-2, #374151);
+    }
+    .study-clinical strong {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--_primary, #0151fe);
+      margin-bottom: 2px;
+    }
     @media (prefers-reduced-motion: reduce) {
       summary .icon {
         transition: none;
@@ -465,7 +542,6 @@ export class AtlasInfo extends LitElement {
     const node = catalog.get(id);
     if (!node) return nothing;
     const display = catalog.names.display(id, this.lang);
-    const latin = latinAlongside(catalog, id, display);
     const bodyId = `card-${node.index}`;
     const side = node.side === 'left' || node.side === 'right' ? s.sides[node.side] : null;
     const visible = this.display === 'opaque' || this.display === 'ghost' || this.display === 'mixed';
@@ -480,13 +556,12 @@ export class AtlasInfo extends LitElement {
             <span class="names">
               ${this.masked
                 ? html`<span class="name">${s.quizHiddenMask}</span>`
-                : html`<span class="name" lang=${display?.lang ?? 'en'}>
+                : html`<span class="name" lang=${display?.lang ?? 'es'}>
                     ${sysColor ? html`<span class="sys-dot" aria-hidden="true" ${cssProps({ background: sysColor })}></span>` : nothing}
                     <span>${display?.text ?? s.missingName}</span>
                     ${side ? html`<span class="side">(${side})</span>` : nothing}
                     ${display?.fallback ? html`<span class="tag" title=${s.nameFallback}>${display.lang}</span>` : nothing}
-                  </span>
-                  ${latin ? html`<span class="latin" lang="la">${latin}</span>` : nothing}`}
+                  </span>`}
             </span>
           </button>
         </h2>
@@ -549,6 +624,7 @@ export class AtlasInfo extends LitElement {
     const attachments = findMuscleAttachments(catalog, node);
     const visibleChildren = node.children.filter((child) => isStructureVisibleForSex(catalog.index, child, this.sex));
     const directChildren = visibleChildren.slice(0, 32);
+    const study = getStudyGuide(catalog, node, this.lang);
 
     return html`<div class="body" id=${bodyId}>
       <div class="meta-strip">
@@ -590,6 +666,25 @@ export class AtlasInfo extends LitElement {
             </button>`
           : nothing}
       </div>
+      <section class="study-card" aria-label=${s.studyMode}>
+        <div class="study-head">
+          <span class="study-badge">${icons.info}<span>${s.studyMode}</span></span>
+        </div>
+        <p class="study-summary">${study.summary}</p>
+        <dl class="study-dl">
+          <div>
+            <dt>${s.studyFunction}</dt>
+            <dd>${study.functionText}</dd>
+          </div>
+          <div>
+            <dt>${s.studyRelations}</dt>
+            <dd>${study.relationsText}</dd>
+          </div>
+        </dl>
+        ${study.clinicalNote
+          ? html`<p class="study-clinical"><strong>${s.studyClinical}</strong>${study.clinicalNote}</p>`
+          : nothing}
+      </section>
       ${ancestors.length
         ? html`<p class="path" title=${s.path}>
             <span class="sr-only">${s.path}: </span>${ancestors.map(

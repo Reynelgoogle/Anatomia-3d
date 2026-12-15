@@ -20,10 +20,16 @@ import {
 import { bounds, compact, geometryReady, simplify, triangleCount, type MeshData } from './lib/geometry.js';
 import { writeChunkGlb } from './lib/glb-writer.js';
 import { sha256, writeBytes, writeJson } from './lib/io.js';
+import {
+  buildFemaleBodySkinMeshes,
+  buildFemaleGenitalOrgans,
+  type SculptedMeshResult,
+} from './lib/female-sculpt.js';
 
-const RELEASE_DIR = join(process.cwd(), '../data/releases/1.2.0');
+const RELEASE_DIR = join(import.meta.dirname, '../../data/releases/1.2.0');
 const CACHE_DIR = '/tmp/hra-female';
 const ASSET_ID = 'hra-female';
+const SCULPT_ASSET_ID = 'svitylo-female-anatomy';
 
 interface HraSourceSpec {
   file: string;
@@ -152,6 +158,17 @@ const GROUPS: GroupSpec[] = [
       es: 'Genitales internos femeninos',
       la: 'Organa genitalia feminina interna',
       uk: 'Внутрішні жіночі статеві органи',
+    },
+  },
+  {
+    id: 'visceral.female_external_genitalia',
+    parent: 'visceral.female_genital_system',
+    system: 'visceral',
+    names: {
+      en: 'Female external genitalia (vulva)',
+      es: 'Genitales externos femeninos (vulva)',
+      la: 'Organa genitalia feminina externa',
+      uk: 'Зовнішні жіночі статеві органи (вульва)',
     },
   },
   {
@@ -934,35 +951,92 @@ async function main() {
   const manifestPath = join(RELEASE_DIR, 'manifest.json');
   const origManifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
 
-  // Strip any previous run of hra-female to keep script idempotent.
-  const newStructureIds = new Set([...GROUPS.map((g) => g.id), ...MESHES.map((m) => m.id)]);
-  const newChunkIds = new Set(MESHES.map((m) => m.chunk));
-  const newMaterialKeys = new Set(CUSTOM_MATERIALS.map((m) => m.key));
+  // Read existing dictionaries first so female-deformed skin regions inherit exact terminology.
+  const origDicts = {} as Record<Lang, Dictionary>;
+  for (const lang of origManifest.languages) {
+    origDicts[lang] = JSON.parse(readFileSync(join(RELEASE_DIR, `names/${lang}.json`), 'utf8')) as Dictionary;
+  }
 
-  const baseStructures = origManifest.structures.filter((s) => s.asset !== ASSET_ID && !newStructureIds.has(s.id));
-  const baseChunks = origManifest.chunks.filter((c) => !newChunkIds.has(c.id));
-  const baseAssets = origManifest.assets.filter((a) => a.id !== ASSET_ID);
-  const baseMaterials = origManifest.materials.filter((m) => !newMaterialKeys.has(m.key));
-
-  const materials: MaterialEntry[] = [...baseMaterials, ...CUSTOM_MATERIALS];
+  const materials: MaterialEntry[] = [...origManifest.materials.filter((m) => !new Set(CUSTOM_MATERIALS.map((cm) => cm.key)).has(m.key)), ...CUSTOM_MATERIALS];
   if (materials.length > 255) throw new Error(`Material table overflow: ${materials.length}`);
   const materialIndexByKey = new Map(materials.map((m, i) => [m.key, i]));
+
+  const sculptedOrgans = buildFemaleGenitalOrgans(materialIndexByKey);
+  const sculptedSkin = await buildFemaleBodySkinMeshes(RELEASE_DIR, materialIndexByKey, (maleId) => ({
+    en: origDicts.en.entries[maleId]?.name ?? maleId,
+    es: origDicts.es.entries[maleId]?.name ?? origDicts.en.entries[maleId]?.name ?? maleId,
+    ...(origDicts.la.entries[maleId]?.name ? { la: origDicts.la.entries[maleId]!.name } : {}),
+    uk: origDicts.uk.entries[maleId]?.name ?? origDicts.en.entries[maleId]?.name ?? maleId,
+  }));
+  const allSculpted: SculptedMeshResult[] = [...sculptedOrgans, ...sculptedSkin];
+
+  // Strip any previous run of hra-female or svitylo-female-anatomy to keep script idempotent.
+  const newStructureIds = new Set([
+    ...GROUPS.map((g) => g.id),
+    ...MESHES.map((m) => m.id),
+    ...allSculpted.map((s) => s.id),
+  ]);
+  const newChunkIds = new Set([...MESHES.map((m) => m.chunk), 'regions.female_body']);
+
+  const baseStructures = origManifest.structures.filter(
+    (s) => s.asset !== ASSET_ID && s.asset !== SCULPT_ASSET_ID && !newStructureIds.has(s.id),
+  );
+  const baseChunks = origManifest.chunks.filter((c) => !newChunkIds.has(c.id));
+  const baseAssets = origManifest.assets.filter((a) => a.id !== ASSET_ID && a.id !== SCULPT_ASSET_ID);
 
   let baseMeshCount = 0;
   for (const c of baseChunks) baseMeshCount = Math.max(baseMeshCount, c.meshStart + c.meshCount);
 
-  // Load all source GLBs.
+  // Load all HRA source GLBs.
   const loadedDocs = new Map<string, Awaited<ReturnType<NodeIO['read']>>>();
   for (const [k, spec] of Object.entries(SOURCES)) {
     const file = await ensureCached(spec);
     loadedDocs.set(k, await io.read(file));
   }
 
-  const chunkMeta: { id: string; system: 'visceral' | 'skeletal'; priority: number; specs: MeshSpec[] }[] = [
-    { id: 'visceral.female_genital_system', system: 'visceral', priority: 57, specs: MESHES.filter((m) => m.chunk === 'visceral.female_genital_system') },
-    { id: 'visceral.female_mammary_glands', system: 'visceral', priority: 57, specs: MESHES.filter((m) => m.chunk === 'visceral.female_mammary_glands') },
-    { id: 'visceral.female_urinary_bladder', system: 'visceral', priority: 57, specs: MESHES.filter((m) => m.chunk === 'visceral.female_urinary_bladder') },
-    { id: 'skeletal.female_pelvis', system: 'skeletal', priority: 24, specs: MESHES.filter((m) => m.chunk === 'skeletal.female_pelvis') },
+  const sculptedByChunk = new Map<string, SculptedMeshResult[]>();
+  for (const s of allSculpted) {
+    const list = sculptedByChunk.get(s.chunk) ?? [];
+    list.push(s);
+    sculptedByChunk.set(s.chunk, list);
+  }
+
+  const chunkMeta: { id: string; system: 'visceral' | 'skeletal' | 'regions'; priority: number; specs: MeshSpec[]; sculpted: SculptedMeshResult[] }[] = [
+    {
+      id: 'visceral.female_genital_system',
+      system: 'visceral',
+      priority: 57,
+      specs: MESHES.filter((m) => m.chunk === 'visceral.female_genital_system'),
+      sculpted: sculptedByChunk.get('visceral.female_genital_system') ?? [],
+    },
+    {
+      id: 'visceral.female_mammary_glands',
+      system: 'visceral',
+      priority: 57,
+      specs: MESHES.filter((m) => m.chunk === 'visceral.female_mammary_glands'),
+      sculpted: sculptedByChunk.get('visceral.female_mammary_glands') ?? [],
+    },
+    {
+      id: 'visceral.female_urinary_bladder',
+      system: 'visceral',
+      priority: 57,
+      specs: MESHES.filter((m) => m.chunk === 'visceral.female_urinary_bladder'),
+      sculpted: sculptedByChunk.get('visceral.female_urinary_bladder') ?? [],
+    },
+    {
+      id: 'skeletal.female_pelvis',
+      system: 'skeletal',
+      priority: 24,
+      specs: MESHES.filter((m) => m.chunk === 'skeletal.female_pelvis'),
+      sculpted: sculptedByChunk.get('skeletal.female_pelvis') ?? [],
+    },
+    {
+      id: 'regions.female_body',
+      system: 'regions',
+      priority: 18,
+      specs: [],
+      sculpted: sculptedByChunk.get('regions.female_body') ?? [],
+    },
   ];
 
   let nextMeshIdx = baseMeshCount;
@@ -972,7 +1046,6 @@ async function main() {
   let minB: [number, number, number] = [...origManifest.bounds.min];
   let maxB: [number, number, number] = [...origManifest.bounds.max];
 
-  // Recompute base maxB/minB accurately from kept chunks only if we previously extended bounds; safest is max with kept bounds + new geometry.
   for (const chunkSpec of chunkMeta) {
     const chunkMeshStart = nextMeshIdx;
     const stdEntries: { meshIndex: number; mesh: MeshData }[] = [];
@@ -1058,6 +1131,25 @@ async function main() {
       console.log(`  ${mSpec.id.padEnd(46)} raw=${String(rawTris).padStart(6)} -> std=${String(stdTris).padStart(6)}, eco=${String(ecoTris).padStart(5)}`);
     }
 
+    for (const sc of chunkSpec.sculpted) {
+      const stdTris = triangleCount(sc.standard);
+      const ecoTris = triangleCount(sc.economy);
+      if (stdTris === 0 || ecoTris === 0 || ecoTris > stdTris) {
+        throw new Error(`Invalid sculpted geometry for ${sc.id}: std=${stdTris}, eco=${ecoTris}`);
+      }
+      const mb = bounds(sc.standard.positions);
+      minB = [Math.min(minB[0], mb.min[0]), Math.min(minB[1], mb.min[1]), Math.min(minB[2], mb.min[2])];
+      maxB = [Math.max(maxB[0], mb.max[0]), Math.max(maxB[1], mb.max[1]), Math.max(maxB[2], mb.max[2])];
+
+      const meshIndex = nextMeshIdx++;
+      meshIdxByStructureId.set(sc.id, meshIndex);
+      meshTrisByMeshIdx.set(meshIndex, { standard: stdTris, economy: ecoTris });
+      stdEntries.push({ meshIndex, mesh: sc.standard });
+      ecoEntries.push({ meshIndex, mesh: sc.economy });
+      console.log(`  ${sc.id.padEnd(46)} sculpted std=${String(stdTris).padStart(6)}, eco=${String(ecoTris).padStart(5)}`);
+    }
+
+    const totalMeshesInChunk = chunkSpec.specs.length + chunkSpec.sculpted.length;
     const fileRefs = {} as ChunkEntry['files'];
     const slug = chunkSpec.id.slice(chunkSpec.system.length + 1);
     for (const quality of ['standard', 'economy'] as const) {
@@ -1065,7 +1157,7 @@ async function main() {
       const written = await writeChunkGlb(chunkSpec.id, entries, {
         chunk: chunkSpec.id,
         meshStart: chunkMeshStart,
-        meshCount: chunkSpec.specs.length,
+        meshCount: totalMeshesInChunk,
         quality,
       });
       const relPath = `${quality}/${chunkSpec.system}/${slug}.glb`;
@@ -1083,7 +1175,7 @@ async function main() {
       id: chunkSpec.id,
       system: chunkSpec.system,
       meshStart: chunkMeshStart,
-      meshCount: chunkSpec.specs.length,
+      meshCount: totalMeshesInChunk,
       priority: chunkSpec.priority,
       files: fileRefs,
     });
@@ -1110,6 +1202,18 @@ async function main() {
       review: { status: 'unreviewed' },
       source: { object: `${SOURCES[m.sourceKey]!.file}#${m.nodeName}` },
     })),
+    ...allSculpted.map((sc): StructureEntry => ({
+      id: sc.id,
+      parent: sc.parent,
+      system: sc.system,
+      kind: 'structure',
+      ...(sc.side ? { side: sc.side } : {}),
+      ...(sc.system === 'regions' || sc.id === 'visceral.female_urethra' ? { optional: true } : {}),
+      meshes: [meshIdxByStructureId.get(sc.id)!],
+      asset: SCULPT_ASSET_ID,
+      review: { status: 'unreviewed' },
+      source: { object: sc.sourceObject },
+    })),
   ];
 
   const hraFemaleAsset: AssetEntry = {
@@ -1135,14 +1239,37 @@ async function main() {
     included: true,
   };
 
+  const svityloFemaleAsset: AssetEntry = {
+    id: SCULPT_ASSET_ID,
+    title: 'Female Surface Silhouette, External Genitalia (Vulva), Vagina, and Female Urethra (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D)',
+    authors: ['authorOd', 'Z-Anatomy contributors', 'BodyParts3D (DBCLS)'],
+    source: {
+      name: 'Svitylo 3D Anatomy Atlas & Z-Anatomy BodyParts3D female morphological adaptation',
+      url: 'https://www.z-anatomy.com/',
+      version: '1.2.0',
+      date: '2026-12-15',
+    },
+    license: {
+      id: 'CC-BY-SA-4.0',
+      name: 'Creative Commons Attribution-ShareAlike 4.0 International',
+      url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    },
+    changes: 'Adapted surface regions of neck, thorax, breasts, abdomen, hips, glutes, and thighs to female pelvic and mammary contours, replaced external perineal cap seamlessly along shared loop with vulvar perineum & feminine pubic hair, and generated anatomically anchored vagina, female urethra, mons pubis, labia majora/minora, clitoris, vestibular bulbs, and vaginal vestibule.',
+    attribution: 'Female surface morphology adapted from Z-Anatomy / BodyParts3D (DBCLS, CC BY-SA 4.0); female pelvic urogenital structures modelled for Svitylo 3D Anatomy Atlas.',
+    permissionBasis: 'Adapted under CC BY-SA 4.0 (Z-Anatomy / BodyParts3D) permitting commercial use and derivative works with attribution and ShareAlike.',
+    commercialUse: 'allowed',
+    audit: { status: 'pending' },
+    included: true,
+  };
+
   // Update dictionaries (en, es, la, uk).
-  const nameSources: Record<Lang, NamesTuple[keyof NamesTuple] extends never ? never : Map<string, NamesTuple>> = {
+  const nameSources: Record<Lang, Map<string, NamesTuple>> = {
     en: new Map(),
     es: new Map(),
     la: new Map(),
     uk: new Map(),
   };
-  for (const item of [...GROUPS, ...MESHES]) {
+  for (const item of [...GROUPS, ...MESHES, ...allSculpted]) {
     for (const lang of ['en', 'es', 'la', 'uk'] as const) nameSources[lang].set(item.id, item.names);
   }
 
@@ -1165,12 +1292,12 @@ async function main() {
       }
       const entry: DictionaryEntry =
         lang === 'en'
-          ? { name: val, status: 'unreviewed', origin: 'editorial', source: 'Human Reference Atlas (CC BY 4.0) & Terminologia Anatomica 2' }
+          ? { name: val, status: 'unreviewed', origin: 'editorial', source: 'HRA (CC BY 4.0), Z-Anatomy (CC BY-SA 4.0) & Terminologia Anatomica 2' }
           : lang === 'es'
-            ? { name: val, status: 'unreviewed', origin: 'editorial', source: 'Traducción al español basada en HRA (CC BY 4.0) y Terminología Anatómica' }
+            ? { name: val, status: 'unreviewed', origin: 'editorial', source: 'Traducción al español basada en HRA, Z-Anatomy y Terminología Anatómica' }
             : lang === 'la'
               ? { name: val, status: 'unreviewed', origin: 'editorial', source: 'Terminologia Anatomica 2 (editorial)' }
-              : { name: val, status: 'unreviewed', origin: 'draft', source: 'Atlas Ukrainian drafts (female HRA integration)' };
+              : { name: val, status: 'unreviewed', origin: 'draft', source: 'Atlas Ukrainian drafts (female integration)' };
       dict.entries[id] = entry;
     }
 
@@ -1183,7 +1310,7 @@ async function main() {
   const coverage = JSON.parse(readFileSync(coveragePath, 'utf8')) as any;
   const allStructures = [...baseStructures, ...femaleStructures];
   const allChunks = [...baseChunks, ...appendedChunks];
-  const allAssets = [...baseAssets, hraFemaleAsset];
+  const allAssets = [...baseAssets, hraFemaleAsset, svityloFemaleAsset];
 
   // Add added chunk triangles on top of base systems.
   const addedTrisBySys = new Map<string, { standard: number; economy: number; structs: number; geom: number }>();

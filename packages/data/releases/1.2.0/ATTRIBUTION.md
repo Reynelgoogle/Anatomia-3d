@@ -74,3 +74,12 @@ Browne K., Schlehlein H., Human Reference Atlas (HuBMAP) 3D Reference Organs (Vi
 - Changes: Uniformly scaled and translated without rotation onto the atlas body coordinate frame (+Y up, +Z anterior, metres): pelvic organs and female pelvis fitted to the sacrum and pelvic girdle (scale 0.85); mammary glands fitted symmetrically to the mammary regions and pectoral fascia (scale 0.90); vertices welded across UV seams, smooth normals recomputed, palette materials assigned, and geometry simplified into standard and economy GLB chunks.
 - Licence audit: pending
 
+## Female Surface Silhouette, External Genitalia (Vulva), Vagina, and Female Urethra (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D)
+
+Female surface morphology adapted from Z-Anatomy / BodyParts3D (DBCLS, CC BY-SA 4.0); female pelvic urogenital structures modelled for Svitylo 3D Anatomy Atlas.
+
+- Licence: [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/)
+- Source: [Svitylo 3D Anatomy Atlas & Z-Anatomy BodyParts3D female morphological adaptation](https://www.z-anatomy.com/), 1.2.0
+- Changes: Adapted surface regions of neck, thorax, breasts, abdomen, hips, glutes, and thighs to female pelvic and mammary contours, replaced external perineal cap seamlessly along shared loop with vulvar perineum & feminine pubic hair, and generated anatomically anchored vagina, female urethra, mons pubis, labia majora/minora, clitoris, vestibular bulbs, and vaginal vestibule.
+- Licence audit: pending
+

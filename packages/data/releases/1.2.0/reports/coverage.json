@@ -5,11 +5,11 @@
   "systems": [
     {
       "id": "regions",
-      "structures": 291,
-      "withGeometry": 256,
+      "structures": 378,
+      "withGeometry": 343,
       "gaps": 0,
-      "trianglesStandard": 104698,
-      "trianglesEconomy": 52956
+      "trianglesStandard": 135742,
+      "trianglesEconomy": 66242
     },
     {
       "id": "muscular",
@@ -45,11 +45,11 @@
     },
     {
       "id": "visceral",
-      "structures": 219,
-      "withGeometry": 176,
+      "structures": 231,
+      "withGeometry": 187,
       "gaps": 0,
-      "trianglesStandard": 407099,
-      "trianglesEconomy": 121240
+      "trianglesStandard": 410111,
+      "trianglesEconomy": 122318
     },
     {
       "id": "nervous",
@@ -77,45 +77,45 @@
     }
   ],
   "totals": {
-    "structures": 4553,
-    "withGeometry": 3955,
+    "structures": 4652,
+    "withGeometry": 4053,
     "gaps": 0,
     "groupsWithoutGeometry": 0,
-    "chunks": 70,
+    "chunks": 71,
     "triangles": {
-      "standard": 3461895,
-      "economy": 994299
+      "standard": 3495951,
+      "economy": 1008663
     },
     "bytes": {
-      "standard": 63744536,
-      "economy": 24312296,
-      "metadata": 5826227
+      "standard": 64513392,
+      "economy": 24697328,
+      "metadata": 3319714
     }
   },
   "names": {
     "uk": {
-      "present": 4553,
+      "present": 4652,
       "reviewed": 0,
-      "drafts": 4553,
+      "drafts": 4652,
       "machine": 3330,
       "missing": 0
     },
     "la": {
-      "present": 3575,
+      "present": 3674,
       "reviewed": 0,
       "drafts": 0,
       "machine": 0,
       "missing": 978
     },
     "en": {
-      "present": 4553,
+      "present": 4652,
       "reviewed": 0,
       "drafts": 0,
       "machine": 0,
       "missing": 0
     },
     "es": {
-      "present": 4553,
+      "present": 4652,
       "reviewed": 0,
       "drafts": 0,
       "machine": 0,
@@ -124,7 +124,7 @@
   },
   "review": {
     "anatomyReviewed": 0,
-    "anatomyUnreviewed": 4553,
+    "anatomyUnreviewed": 4652,
     "needsCorrection": 0
   },
   "gaps": [],

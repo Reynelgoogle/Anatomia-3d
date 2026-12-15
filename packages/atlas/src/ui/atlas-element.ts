@@ -41,7 +41,6 @@ import {
 } from '../schema/index.js';
 import { resolveStrings, type UiLang, type UiStrings } from './i18n.js';
 import { SYSTEM_ICONS, icons } from './icons.js';
-import { latinAlongside } from './name-flags.js';
 import { defineAtlasInfo, type InfoAction } from './info.js';
 import {
   BODY_REGIONS,
@@ -131,14 +130,6 @@ interface Notice {
   retry?: 'files' | 'catalog' | 'context' | null;
 }
 
-interface ShareView {
-  url?: string;
-  json?: string;
-  tooLarge?: boolean;
-  error?: string;
-  copied?: boolean;
-}
-
 /** Builds the link for a shared state; receives the encoded payload and the state object. */
 export type ShareUrlBuilder = (encodedState: string, state: ViewState) => string;
 
@@ -202,7 +193,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     selection: { state: true },
     revision: { state: true },
     panelOpen: { state: true },
-    shareView: { state: true },
     announcement: { state: true },
     fullscreen: { state: true },
     contextLost: { state: true },
@@ -297,7 +287,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   declare selection: string[];
   declare revision: number;
   declare panelOpen: boolean;
-  declare shareView: ShareView | null;
   declare announcement: string;
   declare fullscreen: boolean;
   declare contextLost: boolean;
@@ -458,16 +447,15 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     this.selection = [];
     this.revision = 0;
     this.panelOpen = false;
-    this.shareView = null;
     this.announcement = '';
     this.fullscreen = false;
     this.contextLost = false;
     this.expandedCards = new Set();
     this.sheetOpen = false;
     this.currentQuality = 'standard';
-    this.currentLang = 'en';
+    this.currentLang = 'es';
     this.currentSex = 'male';
-    this.currentUi = 'en';
+    this.currentUi = 'es';
     this.currentLatin = false;
   }
 
@@ -686,9 +674,9 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     if (changed.has('uiLang') && isUiLang(this.uiLang)) this.currentUi = this.uiLang === 'uk' ? 'en' : this.uiLang;
     if (changed.has('termLang') || changed.has('latin')) {
       const lang = this.termLang && LANGS.includes(this.termLang as Lang) ? (this.termLang as Lang) : this.currentLang;
-      this.applyNames(lang, changed.has('latin') ? this.latin : this.currentLatin);
+      this.applyNames(lang, false);
       // An explicit `ui-lang` wins over the names language set by the site.
-      if (isUiLang(this.uiLang)) this.currentUi = this.uiLang;
+      if (isUiLang(this.uiLang)) this.currentUi = this.uiLang === 'uk' ? 'en' : this.uiLang;
     }
     if (changed.has('currentUi') || changed.has('strings')) this.revision++;
     if (changed.has('quality') && (this.quality === 'standard' || this.quality === 'economy')) {
@@ -751,21 +739,19 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   }
 
   /**
-   * Names display. Latin is not a main language of the interface: `la` (an attribute or an
-   * older link) means the interface language plus Latin names alongside.
-   * Legacy `uk` links fall back to English for the interface.
+   * Names display. Latin subtitles are disabled; legacy `la` resolves to the interface language,
+   * and legacy `uk` falls back to English for the interface.
    */
-  private applyNames(lang: Lang, latin: boolean) {
+  private applyNames(lang: Lang, _latin = false) {
     const raw: Lang = lang === 'la' ? this.currentUi : lang;
     const main: Lang = raw === 'uk' ? 'en' : raw;
-    const showLatin = latin || lang === 'la';
     this.currentLang = main;
-    this.currentLatin = showLatin;
+    this.currentLatin = false;
     this.followUi(main);
     const viewer = this.viewerValue;
     if (viewer) {
       if (viewer.lang !== main) viewer.setLang(main);
-      if (viewer.latin !== showLatin) viewer.setLatin(showLatin);
+      if (viewer.latin) viewer.setLatin(false);
     }
   }
 
@@ -992,12 +978,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       }),
       viewer.on('lang', (l) => {
         if (l.lang === 'la') {
-          // Links made before the Latin toggle: the interface language plus Latin alongside.
-          this.applyNames('la', true);
+          this.applyNames(this.currentUi, false);
           return;
         }
         this.currentLang = l.lang;
-        this.currentLatin = l.latin;
+        this.currentLatin = false;
+        if (l.latin) viewer.setLatin(false);
         this.followUi(l.lang);
         this.scheduleLabelProjection();
       }),
@@ -1203,47 +1189,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         }
       }
     });
-  }
-
-  private async openShare() {
-    const viewer = this.viewerValue;
-    if (!viewer) return;
-    const state = viewer.getState();
-    try {
-      const encoded = await encodeState(state);
-      this.shareView = { url: this.buildShareUrl(encoded, state) };
-    } catch (error) {
-      const code = (error as { code?: string }).code;
-      this.shareView =
-        code === 'STATE_TOO_LARGE'
-          ? { tooLarge: true, json: JSON.stringify(state, null, 2) }
-          : { error: this.text.shareUnavailable, json: JSON.stringify(state, null, 2) };
-    }
-    await this.updateComplete;
-    (this.renderRoot.querySelector('dialog.share') as HTMLDialogElement | null)?.showModal();
-  }
-
-  private async copyShare() {
-    const url = this.shareView?.url;
-    if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      this.shareView = { ...this.shareView, copied: true };
-    } catch {
-      const input = this.renderRoot.querySelector('.share-url input') as HTMLInputElement | null;
-      input?.select();
-    }
-  }
-
-  private downloadJson() {
-    const json = this.shareView?.json;
-    if (!json) return;
-    const blob = new Blob([json], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'svitylo-anatomy-view.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   private async toggleFullscreen() {
@@ -1603,6 +1548,20 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     return html`<aside class="info" id="info" aria-label=${s.info} ?data-empty=${ids.length === 0} ?data-open=${open} @keydown=${this.onSheetKeyDown}>
       <div class="sheet-bar" @pointerdown=${this.onSheetPointerDown} @pointerup=${this.onSheetPointerUp}>
         <button
+          type="button"
+          class="btn small ghost only-narrow sheet-systems-btn"
+          aria-label=${s.systems}
+          @pointerdown=${(e: Event) => e.stopPropagation()}
+          @pointerup=${(e: Event) => e.stopPropagation()}
+          @click=${(e: Event) => {
+            e.stopPropagation();
+            this.panelTab = 'systems';
+            this.togglePanel(true);
+          }}
+        >
+          ${icons.grid}<span>${s.tabSystems}</span>
+        </button>
+        <button
           class="sheet-toggle"
           aria-expanded=${String(open)}
           aria-controls="selection-body"
@@ -1687,37 +1646,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           : html`<p class="empty-hint">${icons.info}<span>${s.selectionEmptyHint}</span></p>`}
       </div>
     </aside>`;
-  }
-
-  private renderShare() {
-    const s = this.text;
-    const view = this.shareView;
-    return html`<dialog class="share" aria-labelledby="share-title" @close=${() => (this.shareView = null)}>
-      <div class="dialog-head">
-        <h2 id="share-title">${s.shareTitle}</h2>
-        <button class="btn icon-only" aria-label=${s.close} @click=${(e: Event) => ((e.target as HTMLElement).closest('dialog') as HTMLDialogElement).close()}>
-          ${icons.close}
-        </button>
-      </div>
-      <div class="dialog-body">
-        ${view?.url
-          ? html`<div class="share-url">
-                <input readonly .value=${view.url} aria-label=${s.shareTitle} @focus=${(e: Event) => (e.target as HTMLInputElement).select()} />
-                <button class="btn" @click=${this.copyShare}>${s.shareCopy}</button>
-                ${typeof navigator !== 'undefined' && 'share' in navigator
-                  ? html`<button class="btn" @click=${() => navigator.share({ url: view.url!, title: s.appLabel }).catch(() => undefined)}>
-                      ${s.shareNative}
-                    </button>`
-                  : nothing}
-              </div>
-              <p class="muted" role="status">${view.copied ? s.shareCopied : ''}</p>`
-          : nothing}
-        ${view?.tooLarge || view?.error
-          ? html`<p role="alert">${view.tooLarge ? s.shareTooLarge : view.error}</p>
-              <button class="btn" @click=${this.downloadJson}>${icons.download}${s.shareDownloadJson}</button>`
-          : nothing}
-      </div>
-    </dialog>`;
   }
 
   /** Progress and notices live in the structures panel; without it they float over the scene. */
@@ -2372,12 +2300,10 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const masked = this.quiz.active && this.quiz.mode === 'identify' && !this.quiz.revealed && id === this.quiz.targetId;
     const sysColor = catalog.system(node.system)?.color;
     const display = catalog.names.display(id, this.currentLang);
-    const latin = !masked && this.currentLatin ? latinAlongside(catalog, id, display) : null;
     const label = masked ? this.text.quizHiddenMask : display?.text ?? id;
     return html`<div class="hover-hud glass" aria-hidden="true">
       ${sysColor ? html`<span class="sys-swatch" ${cssProps({ background: sysColor })}></span>` : nothing}
       <span class="hover-hud-name">${label}</span>
-      ${latin ? html`<span class="hover-hud-latin" lang="la">${latin}</span>` : nothing}
     </div>`;
   }
 
@@ -2513,13 +2439,8 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const viewer = this.viewerValue;
     const primary = viewer?.primarySelection;
     const name = primary ? this.catalogValue?.names.display(primary, this.currentLang) : null;
-    const latin = primary && this.currentLatin && this.catalogValue ? latinAlongside(this.catalogValue, primary, name) : null;
     return html`<div class="embed-bar">
-      ${name
-        ? html`<span class="embed-chip glass" lang=${name.lang}
-            >${name.text}${latin ? html` <span class="embed-latin" lang="la">${latin}</span>` : nothing}</span
-          >`
-        : html`<span></span>`}
+      ${name ? html`<span class="embed-chip glass" lang=${name.lang}>${name.text}</span>` : html`<span></span>`}
       <div class="embed-actions glass">
         <button class="pill-btn" ?disabled=${!viewer} aria-label=${s.reset} title=${s.reset} @click=${() => this.run(() => viewer?.reset())}>
           ${icons.reset}
@@ -2572,9 +2493,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       <div class="actions">
         <button class="btn ghost action wide-only" ?disabled=${!viewer} aria-label=${s.loadAll} title=${s.loadAllHint} @click=${() => this.run(() => viewer?.loadAll())}>
           ${icons.layersAll}<span class="label-text">${s.loadAll}</span>
-        </button>
-        <button class="btn ghost action wide-only" ?disabled=${!viewer} aria-label=${s.share} title=${s.share} @click=${this.openShare}>
-          ${icons.share}<span class="label-text">${s.share}</span>
         </button>
         <button class="btn ghost action wide-only" ?disabled=${!viewer} aria-label=${s.reset} title=${s.reset} @click=${() => this.run(() => viewer?.reset())}>
           ${icons.reset}<span class="label-text">${s.reset}</span>
@@ -2731,19 +2649,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           <span>${s.termLanguage}</span>
           ${this.renderLangSwitch()}
         </div>
-        <label class="toggle-row" title=${s.latinHint}>
-          <span lang=${this.uiLanguage}>${s.latinToggle}</span>
-          <input
-            class="switch latin-toggle"
-            type="checkbox"
-            role="switch"
-            .checked=${this.currentLatin}
-            @change=${(e: Event) => {
-              this.applyNames(this.currentLang, (e.target as HTMLInputElement).checked);
-              this.revision++;
-            }}
-          />
-        </label>
         <label class="toggle-row" title=${s.economyHint}>
           <span>${s.economy}<small>${s.economyHint}</small></span>
           <input

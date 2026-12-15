@@ -12,6 +12,7 @@
 | 3D Reference Organs: Kidney v1.3 and Ureter v1.2, Visible Human Male, left and right (Human Reference Atlas) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | allowed | yes | pending |
 | OpenEar: temporal bone “Delta” (Visible Ear Simulator anatomy) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | allowed | yes | pending |
 | 3D Reference Organs: Uterus v1.2, Ovaries v1.3, Fallopian Tubes v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Glands v1.1 (Human Reference Atlas) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | allowed | yes | pending |
+| Female Surface Silhouette, External Genitalia (Vulva), Vagina, and Female Urethra (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D) | [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/) | allowed | yes | pending |
 
 Full licence texts are published at the linked URLs. Assets with non-commercial or unverified terms are never included in the standard data set.
 

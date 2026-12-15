@@ -28,7 +28,6 @@ import type { AnatomySex } from '../core/catalog/sex.js';
 import type { Lang } from '../schema/index.js';
 import type { UiStrings } from './i18n.js';
 import { icons } from './icons.js';
-import { latinAlongside } from './name-flags.js';
 
 let instances = 0;
 
@@ -66,7 +65,7 @@ export class AtlasSearch extends LitElement {
   constructor() {
     super();
     this.catalog = null;
-    this.lang = 'en';
+    this.lang = 'es';
     this.latin = false;
     this.sex = 'male';
     this.query = '';
@@ -318,7 +317,6 @@ export class AtlasSearch extends LitElement {
           const { node, display, system, duplicate, side } = this.describe(result);
           const hasGeometry = this.catalog!.index.hasGeometry(node, 'all');
           const matchedOther = display && result.matched.text !== display.text;
-          const latin = this.latin ? latinAlongside(this.catalog!, node.id, display) : null;
           return html`<li
             id="${this.uid}-opt-${i}"
             role="option"
@@ -326,10 +324,9 @@ export class AtlasSearch extends LitElement {
             @mousedown=${(e: MouseEvent) => e.preventDefault()}
             @click=${() => this.choose(result, true)}
           >
-            <span class="name" lang=${display?.lang ?? 'en'}
+            <span class="name" lang=${display?.lang ?? 'es'}
               >${display?.text ?? node.id}${display?.fallback ? html`<span class="tag">${display.lang}</span>` : nothing}${side && duplicate ? html`, ${side}` : nothing}</span
             >
-            ${latin ? html`<span class="latin" lang="la">${latin}</span>` : nothing}
             <span class="meta"
               >${system ? html`<span lang=${system.lang}>${system.text}</span>` : node.system}${matchedOther
                 ? html` · <span lang=${result.matched.lang}>${result.matched.text}</span>`

@@ -29,7 +29,6 @@ import type { IndexedStructure } from '../core/catalog/structure-index.js';
 import type { Lang } from '../schema/index.js';
 import type { UiStrings } from './i18n.js';
 import { icons, SYSTEM_ICONS } from './icons.js';
-import { latinAlongside } from './name-flags.js';
 
 export type DisplayState = 'hidden' | 'opaque' | 'ghost' | 'mixed' | 'absent';
 export type LoadState = 'none' | 'loading' | 'ready' | 'failed' | 'partial';
@@ -46,9 +45,7 @@ interface Row {
   setsize: number;
 }
 
-/** Rows are one line high; with Latin names each row has a second, smaller line. */
 const ROW_HEIGHT = 36;
-const ROW_HEIGHT_LATIN = 48;
 const OVERSCAN = 12;
 
 /**
@@ -96,7 +93,7 @@ export class AtlasTree extends LitElement {
   constructor() {
     super();
     this.catalog = null;
-    this.lang = 'en';
+    this.lang = 'es';
     this.latin = false;
     this.sex = 'male';
     this.provider = null;
@@ -110,18 +107,18 @@ export class AtlasTree extends LitElement {
   }
 
   private get rowHeight(): number {
-    return this.latin ? ROW_HEIGHT_LATIN : ROW_HEIGHT;
+    return ROW_HEIGHT;
   }
 
   private tipTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Shows the full name after a short hover, only when the row cuts it (or its Latin) short. */
+  /** Shows the full name after a short hover when the row cuts it short. */
   private onRowEnter(e: PointerEvent, node: IndexedStructure) {
     if (e.pointerType !== 'mouse') return;
     const row = e.currentTarget as HTMLElement;
     this.hideTip();
     this.tipTimer = setTimeout(() => {
-      const parts = [...row.querySelectorAll('.name, .latin')] as HTMLElement[];
+      const parts = [...row.querySelectorAll('.name')] as HTMLElement[];
       if (!parts.some((el) => el.scrollWidth > el.clientWidth + 1)) return;
       const name = this.catalog!.names.display(node.id, this.lang);
       const side = node.side === 'left' || node.side === 'right' ? ` (${this.strings.sides[node.side]})` : '';
@@ -130,7 +127,7 @@ export class AtlasTree extends LitElement {
       const host = this.getBoundingClientRect();
       this.tip = {
         text: `${name?.text ?? node.id}${side}`,
-        latin: this.latin ? latinAlongside(this.catalog!, node.id, name) : null,
+        latin: null,
         x: box.left - host.left,
         y: box.bottom - host.top + 4,
       };
@@ -177,9 +174,6 @@ export class AtlasTree extends LitElement {
       font-size: 14px;
       font-weight: 500;
       outline: none;
-    }
-    .row[data-latin] {
-      height: ${ROW_HEIGHT_LATIN}px;
     }
     .row:hover {
       background: var(--_surface-3, #f3f4f6);
@@ -502,21 +496,19 @@ export class AtlasTree extends LitElement {
     const parts = [name?.text ?? node.id];
     if (node.side === 'left' || node.side === 'right') parts.push(`(${this.strings.sides[node.side]})`);
     if (name?.fallback) parts.push(`[${name.lang}]`);
-    const latin = this.latin ? latinAlongside(this.catalog!, node.id, name) : null;
-    return latin ? `${parts.join(' ')}, ${latin}` : parts.join(' ');
+    return parts.join(' ');
   }
 
-  /** Name on the first line; with Latin names, the Latin name on a second, smaller line. */
+  /** Name in the active language. */
   private label(node: IndexedStructure) {
     const name = this.catalog!.names.display(node.id, this.lang);
     if (!name) return html`<span class="label"><span class="name">${node.id}</span></span>`;
-    const latin = this.latin ? latinAlongside(this.catalog!, node.id, name) : null;
     return html`<span class="label"
       ><span class="name" lang=${name.lang}
         >${name.text}${node.side === 'left' || node.side === 'right'
           ? html` <span class="lang">(${this.strings.sides[node.side]})</span>`
           : nothing}${name.fallback ? html`<span class="lang" aria-hidden="true">${name.lang}</span>` : nothing}</span
-      >${this.latin ? html`<span class="latin" lang="la">${latin ?? ' '}</span>` : nothing}</span
+      ></span
     >`;
   }
 
@@ -567,7 +559,6 @@ export class AtlasTree extends LitElement {
             aria-expanded=${hasChildren ? String(expanded) : nothing}
             aria-selected=${String(selected)}
             tabindex=${i === this.focusIndex ? 0 : -1}
-            ?data-latin=${this.latin}
             ${cssProps({ top: `${i * h}px`, 'padding-left': `${row.depth * 14}px` })}
             @pointerenter=${(e: PointerEvent) => this.onRowEnter(e, node)}
             @pointerleave=${() => this.hideTip()}

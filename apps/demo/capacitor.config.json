@@ -1,0 +1,13 @@
+{
+  "appId": "com.svitylo.anatomyatlas",
+  "appName": "Atlas 3D Anatomía",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": []
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0e1320"
+  }
+}

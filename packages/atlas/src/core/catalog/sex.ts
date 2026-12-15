@@ -26,11 +26,110 @@ import type { ExpandMode, IndexedStructure, StructureIndex } from './structure-i
 
 export type AnatomySex = 'male' | 'female';
 
+export const FEMALE_SKIN_IDS = [
+  'regions.female_epigastric_region_l',
+  'regions.female_epigastric_region_r',
+  'regions.female_hypochondriac_region_l',
+  'regions.female_hypochondriac_region_r',
+  'regions.female_hypogastric_region_l',
+  'regions.female_hypogastric_region_r',
+  'regions.female_inguinal_region_l',
+  'regions.female_inguinal_region_r',
+  'regions.female_lateral_region_of_abdomen_l',
+  'regions.female_lateral_region_of_abdomen_r',
+  'regions.female_umbilical_region_l',
+  'regions.female_umbilicus_l',
+  'regions.female_umbilical_region_r',
+  'regions.female_umbilicus_r',
+  'regions.female_infrascapular_region_l',
+  'regions.female_infrascapular_region_r',
+  'regions.female_interscapular_region_l',
+  'regions.female_interscapular_region_r',
+  'regions.female_lumbar_region_l',
+  'regions.female_lumbar_region_r',
+  'regions.female_sacral_region_l',
+  'regions.female_sacral_region_r',
+  'regions.female_scapular_region_l',
+  'regions.female_scapular_region_r',
+  'regions.female_triangle_of_auscultation_l',
+  'regions.female_triangle_of_auscultation_r',
+  'regions.female_vertebral_region_l',
+  'regions.female_vertebral_region_r',
+  'regions.female_anterior_region_of_thigh_l',
+  'regions.female_femoral_triangle_l',
+  'regions.female_anterior_region_of_thigh_r',
+  'regions.female_femoral_triangle_r',
+  'regions.female_posterior_region_of_thigh_l',
+  'regions.female_posterior_region_of_thigh_r',
+  'regions.female_gluteal_region_l',
+  'regions.female_gluteal_fold_l',
+  'regions.female_gluteal_region_r',
+  'regions.female_gluteal_fold_r',
+  'regions.female_hip_region_l',
+  'regions.female_hip_region_r',
+  'regions.female_carotid_triangle_l',
+  'regions.female_carotid_triangle_r',
+  'regions.female_muscular_triangle_l',
+  'regions.female_muscular_triangle_r',
+  'regions.female_submandibular_triangle_l',
+  'regions.female_submandibular_triangle_r',
+  'regions.female_submental_triangle_l',
+  'regions.female_submental_triangle_r',
+  'regions.female_greater_supraclavicular_fossa_l',
+  'regions.female_greater_supraclavicular_fossa_r',
+  'regions.female_lateral_region_of_neck_l',
+  'regions.female_lateral_region_of_neck_r',
+  'regions.female_posterior_region_of_neck_l',
+  'regions.female_posterior_region_of_neck_r',
+  'regions.female_sternocleidomastoid_region_l',
+  'regions.female_lesser_supraclavicular_fossa_l',
+  'regions.female_sternocleidomastoid_region_r',
+  'regions.female_lesser_supraclavicular_fossa_r',
+  'regions.female_anal_region_l',
+  'regions.female_anal_region_r',
+  'regions.female_deltopectoral_triangle_l',
+  'regions.female_deltopectoral_triangle_r',
+  'regions.female_infraclavicular_fossa_l',
+  'regions.female_infraclavicular_fossa_r',
+  'regions.female_pectoral_region_l',
+  'regions.female_inframammary_region_l',
+  'regions.female_mammary_region_l',
+  'regions.female_pectoral_region_r',
+  'regions.female_inframammary_region_r',
+  'regions.female_mammary_region_r',
+  'regions.female_presternal_region_l',
+  'regions.female_presternal_region_r',
+  'regions.female_lateral_region_of_thorax_l',
+  'regions.female_lateral_region_of_thorax_r',
+  'regions.female_deltoid_region_l',
+  'regions.female_deltoid_region_r',
+  'regions.female_anterior_region_of_arm_l',
+  'regions.female_lateral_bicipital_groove_l',
+  'regions.female_medial_bicipital_groove_l',
+  'regions.female_anterior_region_of_arm_r',
+  'regions.female_lateral_bicipital_groove_r',
+  'regions.female_medial_bicipital_groove_r',
+  'regions.female_posterior_region_of_arm_l',
+  'regions.female_posterior_region_of_arm_r',
+  'regions.female_urogenital_region_l',
+  'regions.female_urogenital_region_r',
+  'regions.female_pubic_hairs',
+] as const;
+
+export const MALE_SKIN_SWAPPED_IDS: readonly string[] = FEMALE_SKIN_IDS.map((id) =>
+  id.replace('regions.female_', 'regions.'),
+);
+
+const FEMALE_SKIN_SET = new Set<string>(FEMALE_SKIN_IDS);
+const MALE_SKIN_SET = new Set<string>(MALE_SKIN_SWAPPED_IDS);
+
 export const FEMALE_ONLY_ROOT_IDS = [
   'visceral.female_genital_system',
   'visceral.female_mammary_glands',
   'visceral.female_urinary_bladder',
+  'visceral.female_urethra',
   'skeletal.female_pelvis',
+  ...FEMALE_SKIN_IDS,
 ] as const;
 
 export const MALE_ONLY_ROOT_IDS = [
@@ -49,10 +148,12 @@ export const MALE_ONLY_ROOT_IDS = [
 
 export const MALE_SWAPPED_IN_FEMALE_IDS = [
   'visceral.urinary_bladder',
+  'visceral.urethra',
   'skeletal.sacrum',
   'skeletal.coccyx',
   'skeletal.hip_bone_l',
   'skeletal.hip_bone_r',
+  ...MALE_SKIN_SWAPPED_IDS,
 ] as const;
 
 const MALE_VESSEL_IDS = [
@@ -80,12 +181,17 @@ export interface SexUnitSets {
   readonly maleGenitalUnits: ReadonlySet<number>;
   readonly maleVesselUnits: ReadonlySet<number>;
   readonly maleBladderUnits: ReadonlySet<number>;
+  readonly maleUrethraUnits: ReadonlySet<number>;
   readonly malePelvisUnits: ReadonlySet<number>;
   readonly femaleGenitalUnits: ReadonlySet<number>;
   readonly femaleBreastUnits: ReadonlySet<number>;
   readonly femaleBladderUnits: ReadonlySet<number>;
+  readonly femaleUrethraUnits: ReadonlySet<number>;
   readonly femalePelvisUnits: ReadonlySet<number>;
   readonly femaleVertebralPelvisUnits: ReadonlySet<number>;
+  readonly maleSkinUnits: ReadonlySet<number>;
+  readonly femaleSkinUnits: ReadonlySet<number>;
+  readonly skinPairs: readonly (readonly [number, number])[];
 }
 
 const cache = new WeakMap<StructureIndex, SexUnitSets>();
@@ -119,13 +225,29 @@ export function getSexUnitSets(index: StructureIndex): SexUnitSets {
   const maleGenital = collectSubtrees(index, ['visceral.male_genital_system']);
   const maleVessel = collectSubtrees(index, MALE_VESSEL_IDS);
   const maleBladder = collectSubtrees(index, ['visceral.urinary_bladder']);
+  const maleUrethra = collectSubtrees(index, ['visceral.urethra']);
   const malePelvis = collectSubtrees(index, MALE_PELVIS_IDS);
 
   const femaleGenital = collectSubtrees(index, ['visceral.female_genital_system']);
   const femaleBreast = collectSubtrees(index, ['visceral.female_mammary_glands']);
   const femaleBladder = collectSubtrees(index, ['visceral.female_urinary_bladder']);
+  const femaleUrethra = collectSubtrees(index, ['visceral.female_urethra']);
   const femalePelvis = collectSubtrees(index, ['skeletal.female_pelvis']);
   const femaleVertebralPelvis = collectSubtrees(index, ['skeletal.female_sacrum', 'skeletal.female_coccyx']);
+
+  const maleSkinUnits = new Set<number>();
+  const femaleSkinUnits = new Set<number>();
+  const skinPairs: [number, number][] = [];
+  for (const femaleId of FEMALE_SKIN_IDS) {
+    const maleId = femaleId.replace('regions.female_', 'regions.');
+    const fNode = index.get(femaleId);
+    const mNode = index.get(maleId);
+    if (fNode && fNode.meshes.length > 0 && mNode && mNode.meshes.length > 0) {
+      skinPairs.push([mNode.index, fNode.index]);
+      maleSkinUnits.add(mNode.index);
+      femaleSkinUnits.add(fNode.index);
+    }
+  }
 
   const sets: SexUnitSets = {
     femaleOnlyNodes: femaleOnly.nodes,
@@ -137,12 +259,17 @@ export function getSexUnitSets(index: StructureIndex): SexUnitSets {
     maleGenitalUnits: maleGenital.units,
     maleVesselUnits: maleVessel.units,
     maleBladderUnits: maleBladder.units,
+    maleUrethraUnits: maleUrethra.units,
     malePelvisUnits: malePelvis.units,
     femaleGenitalUnits: femaleGenital.units,
     femaleBreastUnits: femaleBreast.units,
     femaleBladderUnits: femaleBladder.units,
+    femaleUrethraUnits: femaleUrethra.units,
     femalePelvisUnits: femalePelvis.units,
     femaleVertebralPelvisUnits: femaleVertebralPelvis.units,
+    maleSkinUnits,
+    femaleSkinUnits,
+    skinPairs,
   };
   cache.set(index, sets);
   return sets;
@@ -197,20 +324,26 @@ export function remapUnitsForSex(index: StructureIndex, target: Set<number>, toS
   if (toSex === 'female') {
     const hadPelvis = hasAny(target, sets.malePelvisUnits);
     const hadBladder = hasAny(target, sets.maleBladderUnits);
+    const hadUrethra = hasAny(target, sets.maleUrethraUnits);
     const hadGenital = hasAny(target, sets.maleGenitalUnits);
+    const activeSkin = sets.skinPairs.filter(([m]) => target.has(m));
     for (const u of sets.maleHiddenInFemaleUnits) target.delete(u);
     if (hadPelvis) for (const u of sets.femalePelvisUnits) target.add(u);
     if (hadBladder) for (const u of sets.femaleBladderUnits) target.add(u);
+    if (hadUrethra) for (const u of sets.femaleUrethraUnits) target.add(u);
     if (hadGenital) {
       for (const u of sets.femaleGenitalUnits) target.add(u);
       for (const u of sets.femaleBreastUnits) target.add(u);
     }
+    for (const [, f] of activeSkin) target.add(f);
     return;
   }
 
   const hadPelvis = hasAny(target, sets.femalePelvisUnits);
   const hadBladder = hasAny(target, sets.femaleBladderUnits);
+  const hadUrethra = hasAny(target, sets.femaleUrethraUnits);
   const hadGenital = hasAny(target, sets.femaleGenitalUnits) || hasAny(target, sets.femaleBreastUnits);
+  const activeSkin = sets.skinPairs.filter(([, f]) => target.has(f));
   let hasCardio = false;
   for (const u of target) {
     if (index.structures[u]?.system === 'cardiovascular') {
@@ -221,8 +354,10 @@ export function remapUnitsForSex(index: StructureIndex, target: Set<number>, toS
   for (const u of sets.femaleOnlyUnits) target.delete(u);
   if (hadPelvis) for (const u of sets.malePelvisUnits) target.add(u);
   if (hadBladder) for (const u of sets.maleBladderUnits) target.add(u);
+  if (hadBladder || hadUrethra) for (const u of sets.maleUrethraUnits) target.add(u);
   if (hadGenital) for (const u of sets.maleGenitalUnits) target.add(u);
   if (hasCardio) for (const u of sets.maleVesselUnits) target.add(u);
+  for (const [m] of activeSkin) target.add(m);
 }
 
 export function remapSelectedIdsForSex(index: StructureIndex, ids: readonly string[], toSex: AnatomySex): string[] {
@@ -231,8 +366,12 @@ export function remapSelectedIdsForSex(index: StructureIndex, ids: readonly stri
     let mapped = id;
     if (toSex === 'female') {
       if (id === 'visceral.urinary_bladder' && index.get('visceral.female_urinary_bladder')) mapped = 'visceral.female_urinary_bladder';
+      else if (id === 'visceral.urethra' && index.get('visceral.female_urethra')) mapped = 'visceral.female_urethra';
       else if (id === 'visceral.male_genital_system' && index.get('visceral.female_genital_system')) mapped = 'visceral.female_genital_system';
-      else if ((id === 'skeletal.hip_bone_l' || id === 'skeletal.hip_bone_r' || id === 'skeletal.sacrum' || id === 'skeletal.coccyx') && index.get('skeletal.female_pelvis')) {
+      else if (MALE_SKIN_SET.has(id)) {
+        const candidate = `regions.female_${id.slice('regions.'.length)}`;
+        if (index.get(candidate)) mapped = candidate;
+      } else if ((id === 'skeletal.hip_bone_l' || id === 'skeletal.hip_bone_r' || id === 'skeletal.sacrum' || id === 'skeletal.coccyx') && index.get('skeletal.female_pelvis')) {
         mapped = id === 'skeletal.hip_bone_l'
           ? 'skeletal.female_hip_bone_l'
           : id === 'skeletal.hip_bone_r'
@@ -243,7 +382,9 @@ export function remapSelectedIdsForSex(index: StructureIndex, ids: readonly stri
       }
     } else {
       if (id === 'visceral.female_urinary_bladder') mapped = 'visceral.urinary_bladder';
+      else if (id === 'visceral.female_urethra') mapped = 'visceral.urethra';
       else if (id === 'visceral.female_genital_system') mapped = 'visceral.male_genital_system';
+      else if (FEMALE_SKIN_SET.has(id)) mapped = `regions.${id.slice('regions.female_'.length)}`;
       else if (id === 'skeletal.female_hip_bone_l') mapped = 'skeletal.hip_bone_l';
       else if (id === 'skeletal.female_hip_bone_r') mapped = 'skeletal.hip_bone_r';
       else if (id === 'skeletal.female_sacrum') mapped = 'skeletal.sacrum';

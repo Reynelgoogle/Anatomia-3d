@@ -1448,10 +1448,20 @@ export const elementStyles = css`
     }
     header.bar {
       flex: none;
+      gap: 6px;
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
     }
     header svitylo-anatomy-search {
       flex: 1 1 auto;
       max-width: none;
+    }
+    .actions {
+      flex: none;
+      gap: 2px;
+    }
+    .actions > .lang-toggle {
+      display: none;
     }
     main.stage {
       flex: 1 1 auto;
@@ -1508,17 +1518,27 @@ export const elementStyles = css`
       display: flex;
       flex: none;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       height: 56px;
       padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
       touch-action: none;
+      overflow: hidden;
+    }
+    .sheet-systems-btn {
+      flex: none;
+      min-height: 40px;
+      padding: 0 10px;
+      border: 1px solid var(--_line);
+      background: var(--_surface-2);
+      font-size: 13px;
+      font-weight: 600;
     }
     .sheet-toggle {
       flex: 1 1 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
       height: 44px;
       padding: 0 8px;
@@ -1555,6 +1575,7 @@ export const elementStyles = css`
       max-height: min(68%, 620px);
       overflow-y: auto;
       overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
       border-top: 1px solid var(--_line);
       border-radius: 16px 16px 0 0;
@@ -1823,6 +1844,7 @@ export const elementStyles = css`
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     container-name: panel-content;
     container-type: inline-size;
@@ -2392,12 +2414,40 @@ export const elementStyles = css`
   }
 
   @container stage (max-width: 620px) {
+    .studio-bar {
+      left: max(8px, env(safe-area-inset-left));
+      top: 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: calc(100cqw - 88px);
+      border-radius: 999px;
+    }
+    .studio-bar::-webkit-scrollbar {
+      display: none;
+    }
     .studio-btn .studio-label {
       display: none;
     }
     .studio-btn {
+      flex: none;
       padding: 0;
-      width: 34px;
+      min-width: 38px;
+      width: 38px;
+      height: 38px;
+    }
+    .compass-hud {
+      width: 60px;
+      height: 60px;
+      top: 10px;
+      right: 10px;
+    }
+    .compass-axis {
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+      font-size: 9.5px;
+      line-height: 18px;
     }
     .systems-dock {
       display: none;
@@ -2406,7 +2456,7 @@ export const elementStyles = css`
       bottom: 72px;
     }
     .quiz-banner {
-      top: 54px;
+      top: 62px;
       max-width: calc(100cqw - 96px);
     }
   }
