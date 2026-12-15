@@ -3695,23 +3695,25 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     return html`<aside class="panel" id="panel" ?data-open=${this.panelOpen} aria-label=${s.panelSections} @keydown=${this.onPanelKeyDown}>
       <div class="panel-head">
         <h2>${panelTitle}</h2>
-        <button class="btn ghost icon-only" aria-label=${s.close} @click=${() => this.togglePanel(false)}>${icons.close}</button>
+        <button class="btn ghost icon-only close-panel" aria-label=${s.close} @click=${() => this.togglePanel(false)}>${icons.close}</button>
       </div>
       <div class="visibility-status">${this.renderVisibilityStatus()}</div>
       ${catalog
-        ? html`<div class="panel-tabs" role="tablist" aria-label=${s.panelSections}>
-            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'systems')} @click=${() => (this.panelTab = 'systems')}>
-              <span>${s.tabSystems}</span>
-            </button>
-            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'tree')} @click=${() => (this.panelTab = 'tree')}>
-              <span>${s.tabTree}</span>
-            </button>
-            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'saved')} @click=${() => (this.panelTab = 'saved')}>
-              <span>${s.tabSaved}</span>${savedCount ? html`<span class="panel-tab-count" aria-label=${String(savedCount)}>${savedCount}</span>` : nothing}
-            </button>
-            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'quiz')} @click=${() => (this.panelTab = 'quiz')}>
-              <span>${s.tabQuiz}</span>
-            </button>
+        ? html`<div class="panel-navigation">
+            <div class="panel-tabs" role="tablist" aria-label=${s.panelSections}>
+              <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'systems')} @click=${() => (this.panelTab = 'systems')}>
+                <span class="panel-tab-icon" aria-hidden="true">${icons.grid}</span><span class="panel-tab-label">${s.tabSystems}</span>
+              </button>
+              <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'tree')} @click=${() => (this.panelTab = 'tree')}>
+                <span class="panel-tab-icon" aria-hidden="true">${icons.layersAll}</span><span class="panel-tab-label">${s.tabTree}</span>
+              </button>
+              <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'saved')} @click=${() => (this.panelTab = 'saved')}>
+                <span class="panel-tab-icon" aria-hidden="true">${icons.bookmark}</span><span class="panel-tab-label">${s.tabSaved}</span>${savedCount ? html`<span class="panel-tab-count" aria-label=${String(savedCount)}>${savedCount}</span>` : nothing}
+              </button>
+              <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'quiz')} @click=${() => (this.panelTab = 'quiz')}>
+                <span class="panel-tab-icon" aria-hidden="true">${icons.quiz}</span><span class="panel-tab-label">${s.tabQuiz}</span>
+              </button>
+            </div>
           </div>`
         : nothing}
       ${this.panelTab === 'systems' ? this.renderSystemsTab(catalog, viewer, s) : nothing}

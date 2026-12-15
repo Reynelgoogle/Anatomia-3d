@@ -701,12 +701,20 @@ export const elementStyles = css`
     min-height: 0;
   }
   .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 0 4px 2px 8px;
+  }
+  .panel-head .close-panel {
     display: none;
   }
   .panel-head h2 {
     margin: 0;
     font-size: 16px;
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .panel-status,
   .visibility-status {
@@ -768,13 +776,17 @@ export const elementStyles = css`
     bottom: 0;
     left: 3px;
     width: 2px;
-    background: transparent;
-    transition: background-color 0.15s ease;
+    background: var(--_line-strong);
+    opacity: 0.7;
+    transition: background-color 0.15s ease, opacity 0.15s ease, width 0.15s ease, box-shadow 0.15s ease;
   }
   .resize-handle:hover::after,
   .resize-handle:focus-visible::after,
   .resize-handle[data-active]::after {
     background: var(--_primary);
+    opacity: 1;
+    width: 3px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--_primary) 18%, transparent);
   }
   .resize-handle:focus-visible {
     outline: none;
@@ -1474,6 +1486,9 @@ export const elementStyles = css`
       justify-content: space-between;
       padding: 0 0 4px 8px;
     }
+    .panel-head .close-panel {
+      display: inline-flex;
+    }
     .resize-handle {
       display: none;
     }
@@ -1705,10 +1720,15 @@ export const elementStyles = css`
   }
 
   /* ------------------------------------------------------------------ panel tabs, bookmarks & quiz */
+  .panel-navigation {
+    flex: none;
+    container-name: panel-tabs;
+    container-type: inline-size;
+  }
   .panel-tabs {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px;
     padding: 3px;
     border-radius: 10px;
@@ -1721,24 +1741,27 @@ export const elementStyles = css`
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 34px;
-    padding: 0 8px;
+    min-height: 38px;
+    padding: 0 6px;
     border: 0;
     border-radius: 7px;
     background: transparent;
     color: var(--_muted);
     font-size: 12px;
-    font-weight: 500;
-    line-height: 1;
+    font-weight: 550;
+    line-height: 1.2;
     cursor: pointer;
-    white-space: nowrap;
+    white-space: normal;
     overflow: hidden;
     transition: background-color 0.14s ease, color 0.14s ease;
   }
-  .panel-tab > span:first-of-type {
+  .panel-tab-label {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-align: center;
+  }
+  .panel-tab-icon {
+    display: inline-flex;
+    align-items: center;
   }
   .panel-tab:hover {
     color: var(--_text);
@@ -1748,9 +1771,9 @@ export const elementStyles = css`
     background: var(--_surface);
     color: var(--_text);
     font-weight: 600;
-    box-shadow: var(--_shadow);
+    box-shadow: var(--_shadow), inset 0 -2px 0 var(--_primary);
   }
-  .panel-tab .icon {
+  .panel-tab-icon .icon {
     width: 15px;
     height: 15px;
   }
@@ -1769,12 +1792,40 @@ export const elementStyles = css`
     font-weight: 700;
     line-height: 1;
   }
+  @container panel-tabs (min-width: 360px) {
+    .panel-tabs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .panel-tab {
+      min-height: 38px;
+      white-space: nowrap;
+    }
+  }
+  @container panel-tabs (max-width: 260px) {
+    .panel-tab {
+      gap: 3px;
+      min-height: 36px;
+      padding: 0 3px;
+      font-size: 11px;
+    }
+    .panel-tab-icon {
+      display: none;
+    }
+  }
+  @container panel-content (min-width: 430px) {
+    .systems-grid,
+    .regions-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   .panel-subview {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    container-name: panel-content;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -2363,7 +2414,7 @@ export const elementStyles = css`
   /* ------------------------------------------------------------------ visual systems & parts explorer */
   .systems-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .sys-card {
@@ -2489,7 +2540,7 @@ export const elementStyles = css`
   }
   .regions-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
   .region-btn {
@@ -2610,7 +2661,7 @@ export const elementStyles = css`
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 2px 2px 6px;
+    padding: 4px 2px 8px;
   }
   .tree-toolbar-hint {
     margin: 0;
