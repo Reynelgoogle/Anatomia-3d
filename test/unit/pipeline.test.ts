@@ -22,7 +22,7 @@
  * Contributor(s): see the source history and accompanying copyright notices.
  */
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -64,7 +64,7 @@ describe('data releases', () => {
   it('detects a tampered file', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'svitylo-release-'));
     try {
-      execFileSync('cp', ['-r', join(FIXTURES, '1.0.0'), dir]);
+      cpSync(join(FIXTURES, '1.0.0'), join(dir, '1.0.0'), { recursive: true });
       const target = join(dir, '1.0.0');
       appendFileSync(join(target, 'names/en.json'), ' ');
       const report = await validateRelease(target);
@@ -96,7 +96,7 @@ describe('export-assets command', () => {
     const root = join(tmp, 'public/anatomy-data');
     const version = readdirSync(root)[0]!;
     appendFileSync(join(root, version, 'LICENSES.md'), '\nlocal edit\n');
-    execFileSync('mkdir', ['-p', join(root, '0.9.0')]);
+    mkdirSync(join(root, '0.9.0'), { recursive: true });
     expect(() => run('export-assets', 'public/anatomy-data')).toThrow(/immutable/);
     expect(run('export-assets', 'public/anatomy-data', '--force')).toMatch(/exported data/);
     expect(existsSync(join(root, '0.9.0'))).toBe(true);
@@ -119,16 +119,16 @@ describe('export-assets command', () => {
     const version = readdirSync(root).find((v) => v !== '0.9.0')!;
     // Older releases of this model (copies under other versions); one keeps the site's .htaccess
     // and gets another site file, the other has none.
-    execFileSync('cp', ['-r', join(root, version), join(root, '0.8.0')]);
+    cpSync(join(root, version), join(root, '0.8.0'), { recursive: true });
     writeFileSync(join(root, '0.8.0', 'robots.txt'), 'site file\n');
-    execFileSync('cp', ['-r', join(root, version), join(root, '0.6.0')]);
+    cpSync(join(root, version), join(root, '0.6.0'), { recursive: true });
     rmSync(join(root, '0.6.0', '.htaccess'));
     // A release of another model, a folder that is not a release ('0.9.0' is empty) and one that
     // is not named like a version.
-    execFileSync('cp', ['-r', join(root, version), join(root, '0.7.0')]);
+    cpSync(join(root, version), join(root, '0.7.0'), { recursive: true });
     const manifest = JSON.parse(readFileSync(join(root, '0.7.0', 'manifest.json'), 'utf8'));
     writeFileSync(join(root, '0.7.0', 'manifest.json'), JSON.stringify({ ...manifest, model: 'another-model' }));
-    execFileSync('mkdir', ['-p', join(root, 'uploads')]);
+    mkdirSync(join(root, 'uploads'), { recursive: true });
 
     const dry = run('export-assets', 'public/anatomy-data', '--prune', '--dry-run');
     expect(dry).toMatch(/would remove data 0\.6\.0/);
