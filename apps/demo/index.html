@@ -7,7 +7,7 @@ SPDX-License-Identifier: CPAL-1.0
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Atlas 3D de Anatomía Humana</title>
-    <meta name="description" content="Atlas interactivo 3D de anatomía humana con soporte completo sin conexión para escritorio." />
+    <meta name="description" content="Atlas interactivo 3D de anatomía humana." />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0e1320" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -30,10 +30,6 @@ SPDX-License-Identifier: CPAL-1.0
         --desk-primary-hover: #003ab6;
         --desk-soft: #e5edff;
         --desk-on-soft: #003ab6;
-        --desk-ok-bg: #def7ec;
-        --desk-ok-text: #03543f;
-        --desk-warn-bg: #fdf6b2;
-        --desk-warn-text: #723b13;
         --desk-shadow: 0 18px 40px -10px rgba(16, 24, 40, 0.24);
       }
       @media (prefers-color-scheme: dark) {
@@ -50,10 +46,6 @@ SPDX-License-Identifier: CPAL-1.0
           --desk-primary-hover: #0e4acd;
           --desk-soft: #002d8f;
           --desk-on-soft: #a8c3ff;
-          --desk-ok-bg: #064e3b;
-          --desk-ok-text: #a7f3d0;
-          --desk-warn-bg: #633112;
-          --desk-warn-text: #fce96a;
           --desk-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.65);
         }
       }
@@ -70,10 +62,6 @@ SPDX-License-Identifier: CPAL-1.0
         --desk-primary-hover: #0e4acd;
         --desk-soft: #002d8f;
         --desk-on-soft: #a8c3ff;
-        --desk-ok-bg: #064e3b;
-        --desk-ok-text: #a7f3d0;
-        --desk-warn-bg: #633112;
-        --desk-warn-text: #fce96a;
         --desk-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.65);
       }
 
@@ -92,7 +80,6 @@ SPDX-License-Identifier: CPAL-1.0
         height: 100%;
       }
 
-      /* Slotted desktop toolbar actions inside header.bar */
       .desk-actions {
         display: inline-flex;
         align-items: center;
@@ -121,11 +108,6 @@ SPDX-License-Identifier: CPAL-1.0
         border-color: var(--desk-line-strong);
         color: var(--desk-text);
       }
-      .desk-btn[data-ready='true'] {
-        background: var(--desk-ok-bg);
-        border-color: transparent;
-        color: var(--desk-ok-text);
-      }
       .desk-btn.desk-install {
         background: var(--desk-soft);
         border-color: transparent;
@@ -149,196 +131,14 @@ SPDX-License-Identifier: CPAL-1.0
           display: none;
         }
       }
-
-      /* Desktop Offline Manager Dialog */
-      dialog.desk-dialog {
-        width: min(480px, calc(100vw - 24px));
-        padding: 0;
-        border: 1px solid var(--desk-line);
-        border-radius: 16px;
-        background: var(--desk-bg);
-        color: var(--desk-text);
-        box-shadow: var(--desk-shadow);
-      }
-      dialog.desk-dialog::backdrop {
-        background: rgba(8, 12, 22, 0.72);
-        backdrop-filter: blur(4px);
-      }
-      .desk-dialog-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 14px 16px;
-        border-bottom: 1px solid var(--desk-line);
-      }
-      .desk-dialog-head h2 {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .desk-close {
-        display: grid;
-        place-items: center;
-        width: 32px;
-        height: 32px;
-        padding: 0;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: var(--desk-muted);
-        cursor: pointer;
-      }
-      .desk-close:hover {
-        background: var(--desk-hover);
-        color: var(--desk-text);
-      }
-      .desk-dialog-body {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        padding: 16px;
-        font-size: 13.5px;
-        line-height: 1.5;
-      }
-      .desk-summary {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 12px 14px;
-        border: 1px solid var(--desk-line);
-        border-radius: 12px;
-        background: var(--desk-surface);
-      }
-      .desk-summary-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        font-weight: 600;
-      }
-      .desk-badge {
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        background: var(--desk-hover);
-        color: var(--desk-text-2);
-      }
-      .desk-badge[data-state='ready'] {
-        background: var(--desk-ok-bg);
-        color: var(--desk-ok-text);
-      }
-      .desk-badge[data-state='offline'] {
-        background: var(--desk-warn-bg);
-        color: var(--desk-warn-text);
-      }
-      .desk-bar {
-        width: 100%;
-        height: 8px;
-        border-radius: 999px;
-        background: var(--desk-line);
-        overflow: hidden;
-      }
-      .desk-bar > span {
-        display: block;
-        height: 100%;
-        width: 0%;
-        background: var(--desk-primary);
-        transition: width 0.2s ease;
-      }
-      .desk-meta {
-        margin: 0;
-        font-size: 12.5px;
-        color: var(--desk-muted);
-        font-variant-numeric: tabular-nums;
-      }
-      .desk-actions-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .desk-primary {
-        flex: 1 1 auto;
-        min-height: 40px;
-        padding: 0 14px;
-        border: 0;
-        border-radius: 9px;
-        background: var(--desk-primary);
-        color: #ffffff;
-        font: inherit;
-        font-size: 13.5px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .desk-primary:hover:not(:disabled) {
-        background: var(--desk-primary-hover);
-      }
-      .desk-primary:disabled {
-        opacity: 0.55;
-        cursor: default;
-      }
-      .desk-secondary {
-        min-height: 40px;
-        padding: 0 12px;
-        border: 1px solid var(--desk-line-strong);
-        border-radius: 9px;
-        background: var(--desk-surface);
-        color: var(--desk-text-2);
-        font: inherit;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-      }
-      .desk-secondary:hover:not(:disabled) {
-        background: var(--desk-hover);
-        color: var(--desk-text);
-      }
-      .desk-secondary:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-      .desk-note {
-        margin: 0;
-        font-size: 12.5px;
-        color: var(--desk-muted);
-      }
     </style>
   </head>
   <body>
     <svitylo-anatomy id="atlas" layout="full" quality="standard">
       <div slot="desktop-actions" class="desk-actions">
-        <button type="button" id="desk-offline-btn" class="desk-btn" hidden></button>
         <button type="button" id="desk-install-btn" class="desk-btn desk-install" hidden></button>
       </div>
     </svitylo-anatomy>
-
-    <dialog id="desk-offline-dialog" class="desk-dialog" aria-labelledby="desk-offline-title">
-      <div class="desk-dialog-head">
-        <h2 id="desk-offline-title"></h2>
-        <button type="button" id="desk-offline-close" class="desk-close" aria-label="Cerrar">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="desk-dialog-body">
-        <div class="desk-summary">
-          <div class="desk-summary-row">
-            <span id="desk-status-label"></span>
-            <span id="desk-net-badge" class="desk-badge"></span>
-          </div>
-          <div class="desk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span id="desk-progress-fill"></span>
-          </div>
-          <p id="desk-progress-meta" class="desk-meta"></p>
-        </div>
-        <div class="desk-actions-row">
-          <button type="button" id="desk-download-btn" class="desk-primary"></button>
-          <button type="button" id="desk-pause-btn" class="desk-secondary" hidden></button>
-          <button type="button" id="desk-clear-btn" class="desk-secondary"></button>
-        </div>
-        <p id="desk-offline-hint" class="desk-note"></p>
-      </div>
-    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -412,6 +412,11 @@ export class AtlasViewer {
     this.interactionMode = mode;
   }
 
+  setBackground(color: string): void {
+    this.assertAlive();
+    this.renderer?.setBackground(color);
+  }
+
   get canUndoDissect(): boolean {
     return this.dissectStack.length > 0;
   }

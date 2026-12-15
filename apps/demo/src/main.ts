@@ -1,9 +1,23 @@
 /*!
  * SPDX-License-Identifier: CPAL-1.0
  */
-import { initDesktopPwa } from './offline-desktop.js';
 
-const atlas = document.getElementById('atlas')!;
+const atlas = document.getElementById('atlas') as HTMLElement & { theme?: string | null };
+
+const syncTheme = (mode?: string | null) => {
+  const theme = mode ?? atlas.getAttribute('theme');
+  if (theme === 'light' || theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0e1320' : '#f9fafb');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = 'light dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', window.matchMedia('(prefers-color-scheme: dark)').matches ? '#0e1320' : '#f9fafb');
+  }
+};
 const params = new URLSearchParams(location.search);
 
 // Development only: `?data=` picks one of the fixture datasets; a link never passes its own URL.
@@ -20,9 +34,16 @@ if (termLang === 'en' || termLang === 'uk' || termLang === 'la' || termLang === 
 const theme = params.get('theme');
 if (theme === 'light' || theme === 'dark') {
   atlas.setAttribute('theme', theme);
-  document.documentElement.setAttribute('data-theme', theme);
-  document.documentElement.style.colorScheme = theme;
 }
+syncTheme(atlas.getAttribute('theme'));
+
+atlas.addEventListener('anatomy:theme', (e) => {
+  const detail = (e as CustomEvent<{ theme?: string }>).detail;
+  syncTheme(detail?.theme === 'auto' ? null : detail?.theme ?? null);
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (!atlas.getAttribute('theme')) syncTheme(null);
+});
 
 const stateFromHash = () => new URLSearchParams(location.hash.slice(1)).get('s');
 const initial = stateFromHash();
@@ -33,7 +54,5 @@ window.addEventListener('hashchange', () => {
   if (next && next !== atlas.getAttribute('state')) atlas.setAttribute('state', next);
 });
 
-initDesktopPwa(atlas);
-
-// Register the element only after the offline fetch bridge & attributes are in place.
+// Register the element after initial attributes are in place.
 await import('@authorod/svitylo-3d-anatomy-atlas');

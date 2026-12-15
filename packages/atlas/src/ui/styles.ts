@@ -26,8 +26,8 @@ import { css } from 'lit';
 /*
  * Design tokens of the Svitylo design system (svitylo resources/css/colors.css): surfaces,
  * lines, text, the primary blue and the light buttons, in a light and a dark theme. The 3D scene
- * stays dark in both themes, so the model and its translucent surroundings keep their contrast.
- * The public --svitylo-anatomy-* properties override the tokens of either theme.
+ * uses a theme-aware backdrop (light in light mode, dark in dark mode) while the model keeps
+ * its own materials/lighting. The public --svitylo-anatomy-* properties override tokens.
  */
 const lightTokens = css`
   color-scheme: light;
@@ -107,7 +107,16 @@ export const themeStyles = css`
     ${lightTokens}
     --_radius: var(--svitylo-anatomy-radius, 8px);
     --_radius-lg: 12px;
-    --_scene: var(--svitylo-anatomy-scene-bg, #0e1320);
+    --_scene: var(--svitylo-anatomy-scene-bg, #e7ebf0);
+    --_scene-mid: #f6f8fb;
+    --_scene-surface: #ffffff;
+    --_scene-surface-solid: #ffffff;
+    --_scene-line: #dbe2ea;
+    --_scene-text: #111827;
+    --_scene-text-2: #374151;
+    --_scene-muted: #6b7280;
+    --_scene-accent: #0151fe;
+    --_scene-accent-soft: #e5edff;
     --_font: var(
       --svitylo-anatomy-font,
       'Plus Jakarta Sans',
@@ -127,10 +136,30 @@ export const themeStyles = css`
   @media (prefers-color-scheme: dark) {
     :host(:not([theme='light'])) {
       ${darkTokens}
+      --_scene: var(--svitylo-anatomy-scene-bg, #0e1320);
+      --_scene-mid: #192238;
+      --_scene-surface: rgba(20, 25, 36, 0.72);
+      --_scene-surface-solid: #1a2232;
+      --_scene-line: rgba(255, 255, 255, 0.12);
+      --_scene-text: #eaeaea;
+      --_scene-text-2: #d1d5db;
+      --_scene-muted: #9ca3af;
+      --_scene-accent: #3977ff;
+      --_scene-accent-soft: rgba(57, 119, 255, 0.28);
     }
   }
   :host([theme='dark']) {
     ${darkTokens}
+    --_scene: var(--svitylo-anatomy-scene-bg, #0e1320);
+    --_scene-mid: #192238;
+    --_scene-surface: rgba(20, 25, 36, 0.72);
+    --_scene-surface-solid: #1a2232;
+    --_scene-line: rgba(255, 255, 255, 0.12);
+    --_scene-text: #eaeaea;
+    --_scene-text-2: #d1d5db;
+    --_scene-muted: #9ca3af;
+    --_scene-accent: #3977ff;
+    --_scene-accent-soft: rgba(57, 119, 255, 0.28);
   }
 `;
 
@@ -569,6 +598,48 @@ export const elementStyles = css`
     color: var(--_on-soft);
     font-weight: 600;
   }
+  .seg-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, 0.14);
+    font-size: 10px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .lang-switch .seg-btn {
+    min-width: 40px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .sex-toggle.lang-toggle .sex-toggle-thumb {
+    background: #374151;
+  }
+  .sex-toggle.lang-toggle[data-lang='es'] .sex-toggle-thumb {
+    transform: translateX(32px);
+    background: #0f766e;
+  }
+  .sex-toggle.lang-toggle .sex-toggle-opt {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .saved-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saved-switch .seg-btn {
+    width: 100%;
+  }
+  .saved-panel {
+    gap: 10px;
+  }
   @media (prefers-reduced-motion: reduce) {
     .sex-toggle-thumb,
     .sex-toggle-opt {
@@ -761,7 +832,7 @@ export const elementStyles = css`
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: radial-gradient(110% 85% at 50% 42%, #192238 0%, var(--_scene) 74%);
+    background: radial-gradient(110% 85% at 50% 42%, var(--_scene-mid) 0%, var(--_scene) 74%);
     container: stage / inline-size;
   }
   .viewport {
@@ -779,12 +850,12 @@ export const elementStyles = css`
     right: 0;
     z-index: 5;
     height: 3px;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--_scene-text) 10%, transparent);
   }
   .progress-line > span {
     display: block;
     height: 100%;
-    background: #3977ff;
+    background: var(--_scene-accent);
     transition: width 0.2s ease;
   }
   .center {
@@ -795,20 +866,20 @@ export const elementStyles = css`
     padding: 24px;
     pointer-events: none;
   }
-  /* Cards and controls over the always dark scene: frosted dark glass. */
+  /* Scene overlays follow the active theme. */
   .card,
   .glass {
-    background: rgba(20, 25, 36, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    color: #eaeaea;
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    backdrop-filter: blur(14px) saturate(1.4);
+    background: var(--_scene-surface);
+    border: 1px solid var(--_scene-line);
+    box-shadow: var(--_shadow-lg);
+    color: var(--_scene-text);
+    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+    backdrop-filter: blur(10px) saturate(1.1);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .card,
     .glass {
-      background: rgba(20, 25, 36, 0.94);
+      background: var(--_scene-surface-solid);
     }
   }
   .card {
@@ -825,16 +896,12 @@ export const elementStyles = css`
   }
   .card p {
     margin: 0 0 16px;
-    color: #9ca3af;
+    color: var(--_scene-muted);
     line-height: 1.5;
   }
   .card .btn.primary {
     min-height: 44px;
     padding: 0 20px;
-    background: #3977ff;
-  }
-  .card .btn.primary:hover {
-    background: #0e4acd;
   }
   /* Progress and notices over the scene when the structures panel is not shown. */
   .status {
@@ -852,17 +919,17 @@ export const elementStyles = css`
   .status .banner {
     pointer-events: auto;
     max-width: min(560px, 100%);
-    background: rgba(20, 25, 36, 0.86);
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #eaeaea;
+    background: var(--_scene-surface-solid);
+    border-color: var(--_scene-line);
+    color: var(--_scene-text);
   }
   .status .banner[data-kind='error'] {
-    background: rgba(119, 29, 29, 0.92);
-    color: #fde8e8;
+    background: var(--_danger-soft);
+    color: var(--_on-danger-soft);
   }
   .status .banner .btn {
-    background: rgba(255, 255, 255, 0.1);
-    color: #eaeaea;
+    background: var(--_surface-3);
+    color: var(--_text);
   }
 
   .scene-controls {
@@ -901,7 +968,7 @@ export const elementStyles = css`
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #d1d5db;
+    color: var(--_scene-text-2);
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease;
   }
@@ -933,7 +1000,7 @@ export const elementStyles = css`
     min-width: 0;
     height: 38px;
     padding: 0 10px 0 8px;
-    color: #d1d5db;
+    color: var(--_scene-text-2);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
@@ -944,7 +1011,7 @@ export const elementStyles = css`
     opacity: 0.8;
   }
   .transparency[data-active] .icon {
-    color: #a8c3ff;
+    color: var(--_scene-accent);
     opacity: 1;
   }
   .transparency input[type='range'] {
@@ -952,7 +1019,7 @@ export const elementStyles = css`
     width: 112px;
     min-width: 48px;
     margin: 0;
-    accent-color: #3977ff;
+    accent-color: var(--_scene-accent);
   }
   .transparency-value {
     flex: none;
@@ -965,21 +1032,21 @@ export const elementStyles = css`
     opacity: 0.8;
   }
   .pill-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
+    color: var(--_scene-text);
   }
   .pill-btn[aria-pressed='true'],
   .pill-btn[aria-expanded='true'],
   .pill-btn[data-active] {
-    background: rgba(57, 119, 255, 0.4);
-    color: #ffffff;
+    background: var(--_scene-accent-soft);
+    color: var(--_scene-text);
   }
   .pill-btn:disabled {
     opacity: 0.4;
     cursor: default;
   }
   .pill-btn:focus-visible {
-    outline: 2px solid #a8c3ff;
+    outline: 2px solid var(--_focus);
     outline-offset: 0;
   }
   .pill .sep {
@@ -987,12 +1054,9 @@ export const elementStyles = css`
     width: 1px;
     height: 20px;
     margin: 0 4px;
-    background: rgba(255, 255, 255, 0.16);
+    background: var(--_scene-line);
   }
-  /*
-   * Menus of the bar, centred above it on the scene: dark like the bar whatever the page theme
-   * (fixed values, so page overrides of the theme do not reach the dark scene).
-   */
+  /* Menus above the scene controls follow the active theme. */
   .pill-popover {
     position: absolute;
     left: 50%;
@@ -1001,22 +1065,7 @@ export const elementStyles = css`
     pointer-events: auto;
     padding: 6px;
     border-radius: 16px;
-    color-scheme: dark;
-    --_text: #eaeaea;
-    --_text-2: #d1d5db;
-    --_muted: #9ca3af;
-    --_line: rgba(255, 255, 255, 0.14);
-    --_line-strong: #4b5563;
-    --_surface: rgba(255, 255, 255, 0.06);
-    --_surface-2: rgba(255, 255, 255, 0.04);
-    --_surface-3: rgba(255, 255, 255, 0.12);
-    --_surface-4: #374151;
-    --_grey: rgba(255, 255, 255, 0.08);
-    --_grey-hover: rgba(255, 255, 255, 0.16);
-    --_on-grey: #eaeaea;
-    --_primary: #3977ff;
-    --_focus: #a8c3ff;
-    color: var(--_text);
+    color: var(--_scene-text);
   }
   .views-popover {
     display: grid;
@@ -1026,15 +1075,15 @@ export const elementStyles = css`
   }
   .views-popover .menu-item {
     justify-content: center;
-    color: #d1d5db;
+    color: var(--_scene-text-2);
   }
   .views-popover .menu-item:hover,
   .views-popover .menu-item[aria-pressed='true'] {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
+    color: var(--_scene-text);
   }
   .views-popover .menu-item[aria-pressed='true'] {
-    background: rgba(57, 119, 255, 0.4);
+    background: var(--_scene-accent-soft);
   }
   .transparency-popover {
     display: flex;
@@ -1047,7 +1096,7 @@ export const elementStyles = css`
     padding: 0 2px;
     font-size: 13px;
     font-weight: 500;
-    color: #eaeaea;
+    color: var(--_scene-text);
   }
   .transparency-popover .transparency {
     padding: 0 2px;
@@ -1139,18 +1188,18 @@ export const elementStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 12px;
-    color: #eaeaea;
+    color: var(--_scene-text);
   }
   .level-bar .stepper-name {
     font-size: 11px;
-    color: #9ca3af;
+    color: var(--_scene-muted);
   }
   .level-bar[data-off] .stepper-level {
-    color: #9ca3af;
+    color: var(--_scene-muted);
   }
   /* A chosen level (the next selections keep it). */
   .level-bar[data-explicit] .stepper-level {
-    color: #8fb0ff;
+    color: var(--_scene-accent);
   }
   /* ------------------------------------------------------------------ right panel */
   aside.info {
@@ -1590,7 +1639,7 @@ export const elementStyles = css`
   }
   .embed-latin {
     font-style: italic;
-    color: #9ca3af;
+    color: var(--_scene-muted);
   }
   .embed-actions {
     display: flex;
@@ -1616,7 +1665,7 @@ export const elementStyles = css`
     height: 100%;
     padding: 16px 16px 60px;
     border-radius: inherit;
-    background: radial-gradient(120% 90% at 50% 35%, #1c2741 0%, var(--_scene) 70%);
+    background: radial-gradient(120% 90% at 50% 35%, var(--_scene-mid) 0%, var(--_scene) 70%);
     overflow: hidden;
   }
   .embed-start {
@@ -1631,12 +1680,12 @@ export const elementStyles = css`
     cursor: pointer;
   }
   .embed-start:hover {
-    background: rgba(28, 36, 51, 0.8);
+    background: var(--_scene-surface);
   }
   .embed-start .icon {
     width: 36px;
     height: 36px;
-    color: #a8c3ff;
+    color: var(--_scene-accent);
   }
   .embed-title {
     font-size: 16px;
@@ -1650,7 +1699,7 @@ export const elementStyles = css`
     min-height: 40px;
     padding: 0 18px;
     border-radius: var(--_radius);
-    background: #3977ff;
+    background: var(--_scene-accent);
     color: #ffffff;
     font-weight: 600;
   }
@@ -1659,8 +1708,8 @@ export const elementStyles = css`
   .panel-tabs {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 3px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
     padding: 3px;
     border-radius: 10px;
     background: var(--_surface-3);
@@ -1668,20 +1717,19 @@ export const elementStyles = css`
   }
   .panel-tab {
     position: relative;
-    display: flex;
-    flex-direction: column;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-height: 40px;
-    padding: 4px 2px;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 8px;
     border: 0;
     border-radius: 7px;
     background: transparent;
     color: var(--_muted);
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 500;
-    line-height: 1.1;
+    line-height: 1;
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
@@ -1694,6 +1742,7 @@ export const elementStyles = css`
   }
   .panel-tab:hover {
     color: var(--_text);
+    background: rgba(127, 127, 127, 0.06);
   }
   .panel-tab[aria-selected='true'] {
     background: var(--_surface);
@@ -1706,13 +1755,19 @@ export const elementStyles = css`
     height: 15px;
   }
   .panel-tab-count {
-    position: absolute;
-    top: 2px;
-    right: 4px;
-    font-size: 9.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--_soft);
+    color: var(--_on-soft);
+    font-size: 10px;
     font-variant-numeric: tabular-nums;
-    color: var(--_primary);
     font-weight: 700;
+    line-height: 1;
   }
   .panel-subview {
     flex: 1;
@@ -1929,7 +1984,7 @@ export const elementStyles = css`
   .quick-systems-wrap {
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--_scene-line);
   }
   .quick-systems-title {
     margin: 0 0 10px;
@@ -1937,7 +1992,7 @@ export const elementStyles = css`
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #9ca3af;
+    color: var(--_scene-muted);
   }
   .quick-systems {
     display: grid;
@@ -1950,10 +2005,10 @@ export const elementStyles = css`
     gap: 8px;
     min-height: 36px;
     padding: 0 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--_scene-line);
     border-radius: 9px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #e5e7eb;
+    background: color-mix(in srgb, var(--_scene-text) 4%, transparent);
+    color: var(--_scene-text-2);
     font-size: 12.5px;
     font-weight: 500;
     text-align: left;
@@ -1961,9 +2016,9 @@ export const elementStyles = css`
     transition: background-color 0.14s ease, border-color 0.14s ease;
   }
   .quick-sys-btn:hover {
-    background: rgba(255, 255, 255, 0.13);
-    border-color: rgba(255, 255, 255, 0.22);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
+    border-color: var(--_line-strong);
+    color: var(--_scene-text);
   }
   .quick-sys-btn span {
     min-width: 0;
@@ -1998,7 +2053,7 @@ export const elementStyles = css`
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #d1d5db;
+    color: var(--_scene-text-2);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
@@ -2009,14 +2064,14 @@ export const elementStyles = css`
     height: 17px;
   }
   .studio-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
+    color: var(--_scene-text);
   }
   .studio-btn[aria-pressed='true'],
   .studio-btn[aria-expanded='true'],
   .studio-btn[data-active] {
-    background: rgba(57, 119, 255, 0.42);
-    color: #ffffff;
+    background: var(--_scene-accent-soft);
+    color: var(--_scene-text);
   }
   .studio-btn:disabled {
     opacity: 0.4;
@@ -2026,7 +2081,7 @@ export const elementStyles = css`
     width: 1px;
     height: 18px;
     margin: 0 2px;
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--_scene-line);
   }
   .stage[data-has-studio] > .status {
     top: 56px;
@@ -2034,15 +2089,33 @@ export const elementStyles = css`
   .clip-popover {
     position: absolute;
     top: calc(100% + 8px);
-    left: 0;
+    left: 56px;
     z-index: 12;
-    width: min(310px, calc(100cqw - 24px));
+    width: min(320px, calc(100cqw - 24px));
+    max-width: calc(100cqw - 120px);
+    max-height: min(52cqb, 360px);
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 12px;
     border-radius: 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    color-scheme: dark;
+    color: var(--_scene-text);
+    box-shadow: var(--_shadow-lg);
+  }
+  @container stage (max-width: 640px) {
+    .clip-popover {
+      left: 48px;
+      width: min(300px, calc(100cqw - 16px));
+      max-width: calc(100cqw - 64px);
+      max-height: min(44cqb, 300px);
+      padding: 10px;
+    }
+    .clip-sliders {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
   }
   .clip-head {
     display: flex;
@@ -2053,7 +2126,7 @@ export const elementStyles = css`
   .clip-head strong {
     font-size: 13px;
     font-weight: 600;
-    color: #f3f4f6;
+    color: var(--_scene-text);
   }
   .clip-axis {
     display: flex;
@@ -2065,7 +2138,7 @@ export const elementStyles = css`
     align-items: center;
     justify-content: space-between;
     font-size: 12px;
-    color: #d1d5db;
+    color: var(--_scene-text-2);
     font-variant-numeric: tabular-nums;
   }
   .clip-sliders {
@@ -2078,12 +2151,12 @@ export const elementStyles = css`
     flex-direction: column;
     gap: 2px;
     font-size: 11px;
-    color: #9ca3af;
+    color: var(--_scene-muted);
   }
   .clip-sliders input[type='range'] {
     width: 100%;
     margin: 0;
-    accent-color: #3977ff;
+    accent-color: var(--_scene-accent);
   }
 
   /* ------------------------------------------------------------------ floating systems dock */
@@ -2110,7 +2183,7 @@ export const elementStyles = css`
     border: 1px solid transparent;
     border-radius: 9px;
     background: transparent;
-    color: #9ca3af;
+    color: var(--_scene-muted);
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
   }
@@ -2119,14 +2192,14 @@ export const elementStyles = css`
     height: 18px;
   }
   .dock-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
+    color: var(--_scene-text);
   }
   .dock-btn[data-state='opaque'],
   .dock-btn[data-state='mixed'],
   .dock-btn[data-state='ghost'] {
-    background: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--_scene-text) 10%, transparent);
+    color: var(--_scene-text);
   }
   .dock-dot {
     position: absolute;
@@ -2135,7 +2208,7 @@ export const elementStyles = css`
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    border: 1px solid rgba(14, 19, 32, 0.9);
+    border: 1px solid var(--_scene-surface-solid);
   }
   .dock-btn[data-state='absent'] .dock-dot,
   .dock-btn[data-state='hidden'] .dock-dot {
@@ -2148,16 +2221,16 @@ export const elementStyles = css`
     transform: translateY(-50%);
     padding: 5px 10px;
     border-radius: 8px;
-    background: rgba(17, 25, 40, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f3f4f6;
+    background: var(--_scene-surface-solid);
+    border: 1px solid var(--_scene-line);
+    color: var(--_scene-text);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.12s ease;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--_shadow-lg);
   }
   .dock-btn:hover .dock-tip,
   .dock-btn:focus-visible .dock-tip {
@@ -2189,8 +2262,8 @@ export const elementStyles = css`
     margin: -10px 0 0 -10px;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
-    color: #f3f4f6;
+    background: color-mix(in srgb, var(--_scene-text) 12%, transparent);
+    color: var(--_scene-text);
     font-size: 10px;
     font-weight: 700;
     line-height: 20px;
@@ -2201,7 +2274,7 @@ export const elementStyles = css`
   }
   .compass-axis:hover,
   .compass-axis[aria-pressed='true'] {
-    background: #3977ff;
+    background: var(--_scene-accent);
     color: #ffffff;
   }
   .compass-axis[data-front='false'] {
@@ -2227,14 +2300,14 @@ export const elementStyles = css`
   }
   .hover-hud-name {
     font-weight: 600;
-    color: #ffffff;
+    color: var(--_scene-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .hover-hud-latin {
     font-style: italic;
-    color: #9ca3af;
+    color: var(--_scene-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2257,13 +2330,13 @@ export const elementStyles = css`
   .quiz-banner-text {
     min-width: 0;
     font-weight: 500;
-    color: #f9fafb;
+    color: var(--_scene-text);
   }
   .quiz-banner-score {
     flex: none;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: #a8c3ff;
+    color: var(--_scene-accent);
     font-weight: 600;
   }
 
@@ -2295,35 +2368,34 @@ export const elementStyles = css`
   }
   .sys-card {
     display: flex;
-    flex-direction: column;
+    align-items: flex-start;
     gap: 8px;
     padding: 10px;
     border: 1px solid var(--_line);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--_surface-2);
-    transition: background-color 0.14s ease, border-color 0.14s ease;
+    transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
   }
-  .sys-card[data-active='true'] {
-    border-color: var(--_primary);
+  .sys-card:hover {
+    border-color: var(--_line-strong);
     background: var(--_surface);
   }
-  .sys-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+  .sys-card[data-active='true'] {
+    border-color: color-mix(in srgb, var(--_primary) 45%, var(--_line));
+    background: var(--_surface);
+    box-shadow: inset 3px 0 0 var(--_primary);
   }
   .sys-card-icon {
     display: grid;
     place-items: center;
     width: 30px;
     height: 30px;
+    flex: none;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: 9px;
     background: var(--_surface-3);
     color: inherit;
-    cursor: pointer;
   }
   .sys-card-icon .icon {
     width: 18px;
@@ -2337,11 +2409,11 @@ export const elementStyles = css`
   .sys-mini-btn {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
     color: var(--_muted);
     cursor: pointer;
@@ -2352,21 +2424,31 @@ export const elementStyles = css`
   }
   .sys-mini-btn[data-active='true'] {
     color: var(--_primary);
+    background: var(--_soft);
   }
   .sys-mini-btn .icon {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
   .sys-card-body {
+    flex: 1;
+    min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: flex-start;
+    gap: 10px;
     padding: 0;
     border: 0;
     background: transparent;
     text-align: left;
     color: inherit;
     cursor: pointer;
+  }
+  .sys-card-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 1px;
   }
   .sys-card-title {
     font-size: 13px;
@@ -2375,22 +2457,35 @@ export const elementStyles = css`
     color: var(--_text);
   }
   .sys-card-meta {
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--_muted);
     font-variant-numeric: tabular-nums;
+  }
+  .sys-card-toggle {
+    flex: none;
+    margin-left: auto;
+  }
+  .panel-section-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--_muted);
   }
   .regions-section {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding-top: 8px;
+    padding-top: 10px;
     border-top: 1px solid var(--_line);
   }
-  .regions-title {
+  .regions-title,
+  .panel-section-label {
     margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--_text-2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--_muted);
   }
   .regions-grid {
     display: grid;
@@ -2514,8 +2609,17 @@ export const elementStyles = css`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 2px 2px 4px;
+    gap: 8px;
+    padding: 2px 2px 6px;
+  }
+  .tree-toolbar-hint {
+    margin: 0;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--_muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .tree-filter-btn {
     display: inline-flex;
@@ -2544,7 +2648,7 @@ export const elementStyles = css`
   .depth-popover {
     position: absolute;
     top: calc(100% + 8px);
-    left: 0;
+    left: 56px;
     z-index: 12;
     width: min(260px, calc(100cqw - 24px));
     padding: 8px;
@@ -2552,7 +2656,14 @@ export const elementStyles = css`
     display: flex;
     flex-direction: column;
     gap: 4px;
-    color-scheme: dark;
+    color: var(--_scene-text);
+    box-shadow: var(--_shadow-lg);
+  }
+  @container stage (max-width: 640px) {
+    .depth-popover {
+      left: 48px;
+      max-width: calc(100cqw - 64px);
+    }
   }
   .depth-opt {
     display: flex;
@@ -2564,18 +2675,19 @@ export const elementStyles = css`
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #e5e7eb;
+    color: var(--_scene-text-2);
     font-size: 12.5px;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
   .depth-opt:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
+    color: var(--_scene-text);
   }
   .depth-opt[aria-pressed='true'] {
-    background: #3977ff;
-    color: #ffffff;
+    background: var(--_scene-accent-soft);
+    color: var(--_scene-text);
     font-weight: 600;
   }
 
@@ -2595,8 +2707,8 @@ export const elementStyles = css`
     padding: 4px 8px 6px;
     font-size: 11.5px;
     font-weight: 600;
-    color: #9ca3af;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--_scene-muted);
+    border-bottom: 1px solid var(--_scene-line);
     margin-bottom: 2px;
   }
   .dock-menu-btn {
@@ -2609,13 +2721,13 @@ export const elementStyles = css`
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #f3f4f6;
+    color: var(--_scene-text);
     font-size: 12.5px;
     text-align: left;
     cursor: pointer;
   }
   .dock-menu-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
   }
 
   /* ------------------------------------------------------------------ saved views tab */
@@ -2699,9 +2811,9 @@ export const elementStyles = css`
     max-width: 185px;
     padding: 4px 8px;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(14, 19, 32, 0.88);
-    color: #f9fafb;
+    border: 1px solid var(--_scene-line);
+    background: var(--_scene-surface-solid);
+    color: var(--_scene-text);
     font-size: 11.5px;
     font-weight: 600;
     line-height: 1.25;
@@ -2710,11 +2822,11 @@ export const elementStyles = css`
     text-overflow: ellipsis;
     cursor: pointer;
     pointer-events: auto;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    box-shadow: var(--_shadow);
   }
   .label3d-pin[data-selected='true'] {
-    border-color: #60a5fa;
-    background: rgba(29, 78, 216, 0.92);
+    border-color: var(--_scene-accent);
+    background: var(--_scene-accent);
     color: #ffffff;
   }
 

@@ -42,6 +42,7 @@ export interface UiStrings {
   loadingShort: string;
   failedShort: string;
   systems: string;
+  panelSections: string;
   treeLabel: string;
   expand: string;
   collapse: string;
@@ -221,6 +222,7 @@ export interface UiStrings {
   isolateSystem: string;
   tabTree: string;
   tabPins: string;
+  tabSaved: string;
   tabQuiz: string;
   pinsEmpty: string;
   pinAdd: string;
@@ -311,6 +313,7 @@ const uk: UiStrings = {
   loadingShort: 'завантажується',
   failedShort: 'помилка завантаження',
   systems: 'Системи',
+  panelSections: 'Розділи атласу',
   treeLabel: 'Системи та структури',
   expand: 'Розгорнути',
   collapse: 'Згорнути',
@@ -500,6 +503,7 @@ const uk: UiStrings = {
   isolateSystem: 'Ізолювати систему',
   tabTree: 'Структури',
   tabPins: 'Закладки',
+  tabSaved: 'Збережене',
   tabQuiz: '3D-тест',
   pinsEmpty: 'Поки немає закладок. Натисніть значок закладки на картці структури для швидкого доступу.',
   pinAdd: 'Додати в закладки',
@@ -590,6 +594,7 @@ const en: UiStrings = {
   loadingShort: 'loading',
   failedShort: 'failed to load',
   systems: 'Systems',
+  panelSections: 'Atlas sections',
   treeLabel: 'Systems and structures',
   expand: 'Expand',
   collapse: 'Collapse',
@@ -774,6 +779,7 @@ const en: UiStrings = {
   isolateSystem: 'Isolate system',
   tabTree: 'Structures',
   tabPins: 'Bookmarks',
+  tabSaved: 'Saved',
   tabQuiz: '3D Quiz',
   pinsEmpty: 'No bookmarks yet. Use the bookmark icon on any structure card to save quick access.',
   pinAdd: 'Add bookmark',
@@ -864,6 +870,7 @@ const es: UiStrings = {
   loadingShort: 'cargando',
   failedShort: 'error al cargar',
   systems: 'Sistemas',
+  panelSections: 'Secciones del atlas',
   treeLabel: 'Sistemas y estructuras',
   expand: 'Expandir',
   collapse: 'Contraer',
@@ -1052,6 +1059,7 @@ const es: UiStrings = {
   isolateSystem: 'Aislar sistema',
   tabTree: 'Estructuras',
   tabPins: 'Marcadores',
+  tabSaved: 'Guardados',
   tabQuiz: 'Quiz 3D',
   pinsEmpty: 'Aún no tiene marcadores. Use el icono de marcador en cualquier tarjeta para guardar acceso rápido.',
   pinAdd: 'Guardar marcador',

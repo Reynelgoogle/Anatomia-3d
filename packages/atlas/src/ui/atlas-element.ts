@@ -67,11 +67,13 @@ export const DEFAULT_DATA_URL = `/anatomy-data/${DEFAULT_DATA_VERSION}/`;
 
 const LANGS: Lang[] = ['uk', 'la', 'en', 'es'];
 /** Languages offered by the language control; Latin is a separate toggle shown alongside. */
-const MAIN_LANGS = ['uk', 'en', 'es'] as const;
+const MAIN_LANGS = ['en', 'es'] as const;
 
+/** Ukrainian stays readable from legacy links, but is no longer offered by the controls. */
 const isUiLang = (value: unknown): value is UiLang => value === 'uk' || value === 'en' || value === 'es';
 
-type PanelTab = 'systems' | 'tree' | 'pins' | 'views' | 'quiz';
+type PanelTab = 'systems' | 'tree' | 'saved' | 'quiz';
+type SavedTab = 'pins' | 'views';
 type QuizMode = 'identify' | 'locate';
 
 interface SnapshotState {
@@ -222,6 +224,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     currentView: { state: true },
     narrow: { state: true },
     panelTab: { state: true },
+    savedTab: { state: true },
     interactionMode: { state: true },
     clipOpen: { state: true },
     clipRange: { state: true },
@@ -328,6 +331,8 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   /** Narrow layout (the container is at most 820 px wide): drawer, sheet and header menu. */
   declare narrow: boolean;
   declare panelTab: PanelTab;
+  /** Inner tab of "Saved": bookmarks or views. */
+  declare savedTab: SavedTab;
   declare interactionMode: InteractionMode;
   declare clipOpen: boolean;
   declare clipRange: ClipRange;
@@ -397,6 +402,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     this.currentView = null;
     this.narrow = false;
     this.panelTab = 'systems';
+    this.savedTab = 'pins';
     this.interactionMode = 'select';
     this.clipOpen = false;
     this.clipRange = { x: [0, 1], y: [0, 1], z: [0, 1] };
@@ -677,7 +683,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('uiLang') && isUiLang(this.uiLang)) this.currentUi = this.uiLang;
+    if (changed.has('uiLang') && isUiLang(this.uiLang)) this.currentUi = this.uiLang === 'uk' ? 'en' : this.uiLang;
     if (changed.has('termLang') || changed.has('latin')) {
       const lang = this.termLang && LANGS.includes(this.termLang as Lang) ? (this.termLang as Lang) : this.currentLang;
       this.applyNames(lang, changed.has('latin') ? this.latin : this.currentLatin);
@@ -725,6 +731,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   private applyTheme(mode: 'auto' | 'light' | 'dark', persist = true) {
     this.theme = mode === 'auto' ? null : mode;
     if (persist) writeStorageJson(THEME_KEY, mode);
+    // Apply after Lit updates the host theme attribute so the scene/background follow it.
+    void this.updateComplete.then(() => {
+      const background = getComputedStyle(this).getPropertyValue('--_scene').trim();
+      if (/^#[0-9a-f]{6}$/i.test(background)) this.viewerValue?.setBackground(background);
+      this.requestUpdate();
+    });
     this.emitDom('theme', { theme: mode });
   }
 
@@ -732,17 +744,20 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     return this.currentUi;
   }
 
-  /** One language control: Ukrainian or English names switch the interface too. */
+  /** One language control: English or Spanish names switch the interface too. */
   private followUi(lang: Lang) {
-    if (isUiLang(lang)) this.currentUi = lang;
+    if (lang === 'en' || lang === 'es') this.currentUi = lang;
+    else if (lang === 'uk') this.currentUi = 'en';
   }
 
   /**
    * Names display. Latin is not a main language of the interface: `la` (an attribute or an
    * older link) means the interface language plus Latin names alongside.
+   * Legacy `uk` links fall back to English for the interface.
    */
   private applyNames(lang: Lang, latin: boolean) {
-    const main: Lang = lang === 'la' ? this.currentUi : lang;
+    const raw: Lang = lang === 'la' ? this.currentUi : lang;
+    const main: Lang = raw === 'uk' ? 'en' : raw;
     const showLatin = latin || lang === 'la';
     this.currentLang = main;
     this.currentLatin = showLatin;
@@ -2564,21 +2579,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         <button class="btn ghost action wide-only" ?disabled=${!viewer} aria-label=${s.reset} title=${s.reset} @click=${() => this.run(() => viewer?.reset())}>
           ${icons.reset}<span class="label-text">${s.reset}</span>
         </button>
-        ${this.renderSexSwitch()}
-        <label class="lang-picker" title=${s.languageHint}>
-          ${icons.globe}
-          <select
-            class="header-lang"
-            aria-label=${s.termLanguage}
-            .value=${this.currentLang}
-            @change=${(e: Event) => {
-              this.applyNames((e.target as HTMLSelectElement).value as Lang, this.currentLatin);
-              this.revision++;
-            }}
-          >
-            ${MAIN_LANGS.map((l) => html`<option value=${l} ?selected=${l === this.currentLang}>${s.langNames[l]}</option>`)}
-          </select>
-        </label>
+        ${this.renderSexSwitch()} ${this.renderLangSwitch()}
         <slot name="desktop-actions"></slot>
         ${this.renderSettings()}
         <button class="btn ghost icon-only wide-only" aria-label=${fullscreenLabel} title=${fullscreenLabel} @click=${this.toggleFullscreen}>
@@ -2622,6 +2623,33 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     </button>`;
   }
 
+  /** EN/ES language switch, same interaction pattern as the sex switch. */
+  private renderLangSwitch(_fullNames = false) {
+    const s = this.text;
+    const isEs = this.currentUi === 'es';
+    const current = isEs ? 'es' : 'en';
+    const next: 'en' | 'es' = isEs ? 'en' : 'es';
+    const currentLabel = s.langNames[current];
+    const nextLabel = s.langNames[next];
+    return html`<button
+      type="button"
+      class="sex-toggle lang-toggle"
+      role="switch"
+      aria-checked=${String(isEs)}
+      data-lang=${current}
+      aria-label="${s.termLanguage}: ${currentLabel} - ${nextLabel}"
+      title="${s.termLanguage}: ${currentLabel} (${s.languageHint})"
+      @click=${() => {
+        this.applyNames(next, this.currentLatin);
+        this.revision++;
+      }}
+    >
+      <span class="sex-toggle-thumb" aria-hidden="true"></span>
+      <span class="sex-toggle-opt" data-active=${String(!isEs)} aria-hidden="true">EN</span>
+      <span class="sex-toggle-opt" data-active=${String(isEs)} aria-hidden="true">ES</span>
+    </button>`;
+  }
+
   /** Runs a menu command and closes the menu. */
   private menuAction(action: () => unknown) {
     this.settingsOpen = false;
@@ -2657,7 +2685,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         ${this.narrow
           ? html`<div class="popover-section">
               <button class="menu-item" ?disabled=${!viewer} @click=${() => this.menuAction(() => viewer?.loadAll())}>${icons.layersAll}<span>${s.loadAll}</span></button>
-              <button class="menu-item" ?disabled=${!viewer} @click=${() => this.menuAction(() => this.openShare())}>${icons.share}<span>${s.share}</span></button>
               <button class="menu-item" ?disabled=${!viewer} @click=${() => this.menuAction(() => viewer?.reset())}>${icons.reset}<span>${s.reset}</span></button>
               <button class="menu-item" @click=${() => this.menuAction(() => this.toggleFullscreen())}>
                 ${this.fullscreen ? icons.exitFullscreen : icons.fullscreen}<span>${fullscreenLabel}</span>
@@ -2700,20 +2727,10 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             </button>
           </div>
         </div>
-        <label class="field">
+        <div class="field" title=${s.languageHint}>
           <span>${s.termLanguage}</span>
-          <select
-            class="lang"
-            title=${s.languageHint}
-            .value=${this.currentLang}
-            @change=${(e: Event) => {
-              this.applyNames((e.target as HTMLSelectElement).value as Lang, this.currentLatin);
-              this.revision++;
-            }}
-          >
-            ${MAIN_LANGS.map((l) => html`<option value=${l} ?selected=${l === this.currentLang}>${s.langNames[l]}</option>`)}
-          </select>
-        </label>
+          ${this.renderLangSwitch()}
+        </div>
         <label class="toggle-row" title=${s.latinHint}>
           <span lang=${this.uiLanguage}>${s.latinToggle}</span>
           <input
@@ -2947,66 +2964,68 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     };
   }
 
-  private renderBookmarksTab(catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
+  private renderBookmarksContent(catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
     const valid = catalog
       ? this.bookmarks.filter((id) => {
           const node = catalog.get(id);
           return Boolean(node && isStructureVisibleForSex(catalog.index, node, this.currentSex));
         })
       : [];
-    return html`<div class="panel-subview">
-      ${valid.length
-        ? html`<div class="bookmarks-head">
-              <span class="muted">${valid.length}</span>
-              <button
-                type="button"
-                class="btn small ghost"
-                @click=${() => {
-                  this.bookmarks = [];
-                  writeStorageJson(BOOKMARKS_KEY, []);
-                }}
-              >
-                ${s.clearPins}
-              </button>
-            </div>
-            <ul class="bookmarks-list">
-              ${valid.map((id) => {
-                const node = catalog!.get(id)!;
-                const sysColor = catalog!.system(node.system)?.color;
-                const side = node.side === 'left' || node.side === 'right' ? ` (${s.sides[node.side]})` : '';
-                return html`<li class="bookmark-row">
-                  <button
-                    type="button"
-                    class="bookmark-go"
-                    @click=${() => {
-                      if (!viewer) {
-                        this.selection = [id];
-                        this.expandedCards = new Set([id]);
-                        return;
-                      }
-                      void this.run(() => viewer.selectStructure(id, { source: 'ui', ensureVisible: true }));
-                      this.closePanelIfNarrow();
-                    }}
-                  >
-                    ${sysColor ? html`<span class="sys-swatch" aria-hidden="true" ${cssProps({ background: sysColor })}></span>` : nothing}
-                    <span class="bookmark-text">
-                      <span class="bookmark-name">${catalog!.names.label(id, this.currentLang)}${side}</span>
-                      <span class="bookmark-sys">${catalog!.names.label(node.system, this.currentLang)}</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn small ghost icon-only"
-                    aria-label=${`${s.pinRemove}: ${catalog!.names.label(id, this.currentLang)}`}
-                    @click=${() => this.toggleBookmark(id)}
-                  >
-                    ${icons.close}
-                  </button>
-                </li>`;
-              })}
-            </ul>`
-        : html`<p class="empty-hint">${icons.bookmark}<span>${s.pinsEmpty}</span></p>`}
-    </div>`;
+    return html`${valid.length
+      ? html`<div class="bookmarks-head">
+            <span class="muted">${valid.length}</span>
+            <button
+              type="button"
+              class="btn small ghost"
+              @click=${() => {
+                this.bookmarks = [];
+                writeStorageJson(BOOKMARKS_KEY, []);
+              }}
+            >
+              ${s.clearPins}
+            </button>
+          </div>
+          <ul class="bookmarks-list">
+            ${valid.map((id) => {
+              const node = catalog!.get(id)!;
+              const sysColor = catalog!.system(node.system)?.color;
+              const side = node.side === 'left' || node.side === 'right' ? ` (${s.sides[node.side]})` : '';
+              return html`<li class="bookmark-row">
+                <button
+                  type="button"
+                  class="bookmark-go"
+                  @click=${() => {
+                    if (!viewer) {
+                      this.selection = [id];
+                      this.expandedCards = new Set([id]);
+                      return;
+                    }
+                    void this.run(() => viewer.selectStructure(id, { source: 'ui', ensureVisible: true }));
+                    this.closePanelIfNarrow();
+                  }}
+                >
+                  ${sysColor ? html`<span class="sys-swatch" aria-hidden="true" ${cssProps({ background: sysColor })}></span>` : nothing}
+                  <span class="bookmark-text">
+                    <span class="bookmark-name">${catalog!.names.label(id, this.currentLang)}${side}</span>
+                    <span class="bookmark-sys">${catalog!.names.label(node.system, this.currentLang)}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="btn small ghost icon-only"
+                  aria-label=${`${s.pinRemove}: ${catalog!.names.label(id, this.currentLang)}`}
+                  @click=${() => this.toggleBookmark(id)}
+                >
+                  ${icons.close}
+                </button>
+              </li>`;
+            })}
+          </ul>`
+      : html`<p class="empty-hint">${icons.bookmark}<span>${s.pinsEmpty}</span></p>`}`;
+  }
+
+  private renderBookmarksTab(catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
+    return html`<div class="panel-subview">${this.renderBookmarksContent(catalog, viewer, s)}</div>`;
   }
 
   private renderQuizTab(catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
@@ -3333,6 +3352,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const systems = [...catalog.manifest.systems].sort((a, b) => a.order - b.order);
     if (!this.browsedSystem) {
       return html`<div class="panel-subview">
+        <p class="panel-section-hint">${s.quickStart}</p>
         <div class="systems-grid">
           ${systems.map((sys) => {
             const state = viewer ? viewer.displayOf(sys.id) : 'absent';
@@ -3344,54 +3364,30 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
               ? rootNode.children.filter((child) => isStructureVisibleForSex(catalog.index, child, this.currentSex)).length
               : 0;
             return html`<div class="sys-card" data-active=${String(active)}>
-              <div class="sys-card-top">
-                <button
-                  type="button"
-                  class="sys-card-icon"
-                  aria-label=${`${s.exploreParts}: ${label}`}
-                  title=${s.exploreParts}
-                  ${cssProps({ color: sys.color })}
-                  @click=${() => this.openSystemBrowser(sys.id)}
-                >
-                  ${icon}
-                </button>
-                <div class="sys-card-btns">
-                  <button
-                    type="button"
-                    class="sys-mini-btn"
-                    data-active=${String(active)}
-                    aria-pressed=${String(active)}
-                    ?disabled=${!viewer}
-                    aria-label=${s.toggleSystemHint(label, active)}
-                    title=${s.toggleSystemHint(label, active)}
-                    @click=${() => this.toggleSystemLayer(sys.id)}
-                  >
-                    ${active ? icons.eye : icons.eyeOff}
-                  </button>
-                  <button
-                    type="button"
-                    class="sys-mini-btn"
-                    ?disabled=${!viewer}
-                    aria-label=${`${s.isolateLayer}: ${label}`}
-                    title=${s.isolateLayer}
-                    @click=${() => {
-                      if (!viewer) return;
-                      void this.run(() => viewer.showSystem(sys.id, { source: 'ui' }));
-                    }}
-                  >
-                    ${icons.isolate}
-                  </button>
-                </div>
-              </div>
-              <button type="button" class="sys-card-body" @click=${() => this.openSystemBrowser(sys.id)}>
-                <span class="sys-card-title">${label}</span>
-                <span class="sys-card-meta">${s.partsCount(groupCount)}</span>
+              <button type="button" class="sys-card-body" @click=${() => this.openSystemBrowser(sys.id)} aria-label=${`${s.exploreParts}: ${label}`}>
+                <span class="sys-card-icon" aria-hidden="true" ${cssProps({ color: sys.color })}>${icon}</span>
+                <span class="sys-card-text">
+                  <span class="sys-card-title">${label}</span>
+                  <span class="sys-card-meta">${s.partsCount(groupCount)}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                class="sys-mini-btn sys-card-toggle"
+                data-active=${String(active)}
+                aria-pressed=${String(active)}
+                ?disabled=${!viewer}
+                aria-label=${s.toggleSystemHint(label, active)}
+                title=${s.toggleSystemHint(label, active)}
+                @click=${() => this.toggleSystemLayer(sys.id)}
+              >
+                ${active ? icons.eye : icons.eyeOff}
               </button>
             </div>`;
           })}
         </div>
         <div class="regions-section">
-          <h3 class="regions-title">${s.bodyRegionsTitle}</h3>
+          <p class="panel-section-label">${s.bodyRegionsTitle}</p>
           <div class="regions-grid">
             ${BODY_REGIONS.map(
               (region) => html`<button
@@ -3628,9 +3624,8 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     writeStorageJson(SAVED_VIEWS_KEY, next);
   }
 
-  private renderViewsTab(_catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
-    return html`<div class="panel-subview">
-      <form
+  private renderViewsContent(_catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
+    return html`<form
         class="views-save-form"
         @submit=${(e: Event) => {
           e.preventDefault();
@@ -3675,11 +3670,14 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
               </li>`,
             )}
           </ul>`
-        : html`<p class="empty-hint">${icons.sceneSave}<span>${s.viewsEmpty}</span></p>`}
-    </div>`;
+        : html`<p class="empty-hint">${icons.sceneSave}<span>${s.viewsEmpty}</span></p>`}`;
   }
 
-  /** Left column: visual systems, tree with visibility filter, bookmarks, saved views, 3D quiz. */
+  private renderViewsTab(catalog: AtlasCatalog | null, viewer: AtlasViewer | null, s: UiStrings) {
+    return html`<div class="panel-subview">${this.renderViewsContent(catalog, viewer, s)}</div>`;
+  }
+
+  /** Left column: systems browser, structure tree, saved items, and quiz. */
   private renderPanel() {
     const s = this.text;
     const catalog = this.catalogValue;
@@ -3691,64 +3689,35 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         }).length
       : 0;
     const viewCount = this.savedViews.length;
-    return html`<aside class="panel" id="panel" ?data-open=${this.panelOpen} aria-label=${s.treeLabel} @keydown=${this.onPanelKeyDown}>
+    const savedCount = pinCount + viewCount;
+    const panelTitle =
+      this.panelTab === 'systems' ? s.tabSystems : this.panelTab === 'tree' ? s.tabTree : this.panelTab === 'saved' ? s.tabSaved : s.tabQuiz;
+    return html`<aside class="panel" id="panel" ?data-open=${this.panelOpen} aria-label=${s.panelSections} @keydown=${this.onPanelKeyDown}>
       <div class="panel-head">
-        <h2>${s.systems}</h2>
+        <h2>${panelTitle}</h2>
         <button class="btn ghost icon-only" aria-label=${s.close} @click=${() => this.togglePanel(false)}>${icons.close}</button>
       </div>
       <div class="visibility-status">${this.renderVisibilityStatus()}</div>
       ${catalog
-        ? html`<div class="panel-tabs" role="tablist" aria-label=${s.systems}>
-            <button
-              type="button"
-              class="panel-tab"
-              role="tab"
-              aria-selected=${String(this.panelTab === 'systems')}
-              @click=${() => (this.panelTab = 'systems')}
-            >
-              ${icons.grid}<span>${s.tabSystems}</span>
+        ? html`<div class="panel-tabs" role="tablist" aria-label=${s.panelSections}>
+            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'systems')} @click=${() => (this.panelTab = 'systems')}>
+              <span>${s.tabSystems}</span>
             </button>
-            <button
-              type="button"
-              class="panel-tab"
-              role="tab"
-              aria-selected=${String(this.panelTab === 'tree')}
-              @click=${() => (this.panelTab = 'tree')}
-            >
-              ${icons.layersAll}<span>${s.tabTree}</span>
+            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'tree')} @click=${() => (this.panelTab = 'tree')}>
+              <span>${s.tabTree}</span>
             </button>
-            <button
-              type="button"
-              class="panel-tab"
-              role="tab"
-              aria-selected=${String(this.panelTab === 'pins')}
-              @click=${() => (this.panelTab = 'pins')}
-            >
-              ${icons.bookmark}<span>${s.tabPins}</span>${pinCount ? html`<span class="panel-tab-count">${pinCount}</span>` : nothing}
+            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'saved')} @click=${() => (this.panelTab = 'saved')}>
+              <span>${s.tabSaved}</span>${savedCount ? html`<span class="panel-tab-count" aria-label=${String(savedCount)}>${savedCount}</span>` : nothing}
             </button>
-            <button
-              type="button"
-              class="panel-tab"
-              role="tab"
-              aria-selected=${String(this.panelTab === 'views')}
-              @click=${() => (this.panelTab = 'views')}
-            >
-              ${icons.sceneSave}<span>${s.tabViews}</span>${viewCount ? html`<span class="panel-tab-count">${viewCount}</span>` : nothing}
-            </button>
-            <button
-              type="button"
-              class="panel-tab"
-              role="tab"
-              aria-selected=${String(this.panelTab === 'quiz')}
-              @click=${() => (this.panelTab = 'quiz')}
-            >
-              ${icons.quiz}<span>${s.tabQuiz}</span>
+            <button type="button" class="panel-tab" role="tab" aria-selected=${String(this.panelTab === 'quiz')} @click=${() => (this.panelTab = 'quiz')}>
+              <span>${s.tabQuiz}</span>
             </button>
           </div>`
         : nothing}
       ${this.panelTab === 'systems' ? this.renderSystemsTab(catalog, viewer, s) : nothing}
       ${this.panelTab === 'tree'
         ? html`<div class="tree-toolbar">
+            <p class="tree-toolbar-hint">${s.treeLabel}</p>
             <button
               type="button"
               class="tree-filter-btn"
@@ -3773,8 +3742,19 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         @tree-select=${this.onTreeSelect}
         @tree-visibility=${this.onTreeVisibility}
       ></svitylo-anatomy-tree>
-      ${this.panelTab === 'pins' ? this.renderBookmarksTab(catalog, viewer, s) : nothing}
-      ${this.panelTab === 'views' ? this.renderViewsTab(catalog, viewer, s) : nothing}
+      ${this.panelTab === 'saved'
+        ? html`<div class="panel-subview saved-panel">
+            <div class="seg-switch saved-switch" role="group" aria-label=${s.tabSaved}>
+              <button type="button" class="seg-btn" aria-pressed=${String(this.savedTab === 'pins')} @click=${() => (this.savedTab = 'pins')}>
+                ${icons.bookmark}<span>${s.tabPins}</span>${pinCount ? html`<span class="seg-count">${pinCount}</span>` : nothing}
+              </button>
+              <button type="button" class="seg-btn" aria-pressed=${String(this.savedTab === 'views')} @click=${() => (this.savedTab = 'views')}>
+                ${icons.sceneSave}<span>${s.tabViews}</span>${viewCount ? html`<span class="seg-count">${viewCount}</span>` : nothing}
+              </button>
+            </div>
+            ${this.savedTab === 'pins' ? this.renderBookmarksContent(catalog, viewer, s) : this.renderViewsContent(catalog, viewer, s)}
+          </div>`
+        : nothing}
       ${this.panelTab === 'quiz' ? this.renderQuizTab(catalog, viewer, s) : nothing}
       <div class="panel-status">${this.statusInPanel ? html`${this.renderProgress()}${this.renderNotice()}` : nothing}</div>
       <div
@@ -3810,7 +3790,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       ${cssProps(this.leftWidth ? { '--_left-size': `${this.leftWidth}px` } : {})}
     >
       ${this.renderHeader()} ${this.renderPanel()} ${this.renderStage()} ${this.renderSelection()}
-      ${this.renderShare()} ${this.renderSnapshotDialog()}
+      ${this.renderSnapshotDialog()}
       <div class="sr-only announcer" role="status" aria-live="polite">${this.announcement}</div>
     </div>`;
   }
@@ -3824,3 +3804,5 @@ export function defineSvityloAnatomy(tag = 'svitylo-anatomy'): void {
   defineAtlasTree();
   if (!customElements.get(tag)) customElements.define(tag, tag === 'svitylo-anatomy' ? SvityloAnatomyElement : class extends SvityloAnatomyElement {});
 }
+
+
