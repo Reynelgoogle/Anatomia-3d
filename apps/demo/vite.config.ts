@@ -116,7 +116,16 @@ export default defineConfig({
       },
     }),
   ],
-  server: { host: '0.0.0.0', port: 3000, strictPort: true, allowedHosts: true },
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    strictPort: true,
+    allowedHosts: true,
+    watch: {
+      // Tauri/Rust build output contains locked Windows binaries; watching it crashes Vite.
+      ignored: ['**/src-tauri/target/**', '**/src-tauri/gen/**'],
+    },
+  },
   preview: { host: '0.0.0.0', port: 3000, strictPort: true, allowedHosts: true },
   build: {
     target: 'es2022',

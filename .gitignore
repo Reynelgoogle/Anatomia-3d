@@ -23,3 +23,7 @@ packages/laravel/workbench/dist/
 
 # Python bytecode of the Blender scripts
 __pycache__/
+
+# Tauri build output
+apps/demo/src-tauri/target/
+apps/demo/src-tauri/gen/

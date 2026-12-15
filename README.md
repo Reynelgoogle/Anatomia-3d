@@ -184,6 +184,7 @@ their own dependencies.
 ## Development
 
 Requires Node.js ≥ 22.12 and pnpm 10.
+From the repository root, `npm run tauri dev` starts the Tauri desktop app (requires Rust/Cargo and WebView2 on Windows).
 
 ```sh
 pnpm install
