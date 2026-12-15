@@ -40,9 +40,7 @@
     "markdown-it": "^14.1.0",
     "typescript": "5.9.3",
     "vite": "^8.3.1",
-    "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.0.2",
-    "workbox-window": "^7.4.1"
+    "vitest": "^5.0.2"
   },
   "license": "CPAL-1.0",
   "workspaces": [

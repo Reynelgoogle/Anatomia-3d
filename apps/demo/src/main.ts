@@ -2,6 +2,24 @@
  * SPDX-License-Identifier: CPAL-1.0
  */
 
+// Desktop builds no longer use a PWA service worker. Unregister any stale SW left
+// in the WebView2 profile so it cannot serve old cached assets on launch.
+if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+    if (registrations.length === 0) return;
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+    // Reload once so the next load is no longer controlled by a stale SW.
+    if (!sessionStorage.getItem('sw-cleared')) {
+      sessionStorage.setItem('sw-cleared', '1');
+      location.reload();
+    }
+  });
+}
+
 const atlas = document.getElementById('atlas') as HTMLElement & { theme?: string | null };
 
 const syncTheme = (mode?: string | null) => {
