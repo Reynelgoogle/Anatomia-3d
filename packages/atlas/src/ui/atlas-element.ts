@@ -103,7 +103,6 @@ const BOOKMARKS_KEY = 'svitylo.anatomy.bookmarks.v1';
 const SAVED_VIEWS_KEY = 'svitylo.anatomy.views.v1';
 const QUIZ_STATS_KEY = 'svitylo.anatomy.quiz.v1';
 const THEME_KEY = 'svitylo.anatomy.theme.v1';
-const QUICK_SYSTEM_IDS = ['skeletal', 'muscular', 'cardiovascular', 'nervous', 'visceral', 'joints'] as const;
 
 function readStorageJson<T>(key: string, fallback: T): T {
   try {
@@ -209,7 +208,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     rightCollapsed: { state: true },
     leftWidth: { state: true },
     settingsOpen: { state: true },
-    viewsOpen: { state: true },
+    toolsOpen: { state: true },
     transparencyOpen: { state: true },
     currentView: { state: true },
     narrow: { state: true },
@@ -311,8 +310,8 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   /** Width of the structures panel set by dragging its edge (CSS pixels), or null. */
   declare leftWidth: number | null;
   declare settingsOpen: boolean;
-  /** The menu of standard views is open. */
-  declare viewsOpen: boolean;
+  /** The secondary studio tools popover is open. */
+  declare toolsOpen: boolean;
   /** Narrow scene: the transparency slider above the camera bar is open. */
   declare transparencyOpen: boolean;
   /** The standard view the camera looks from (null after free rotation). */
@@ -386,7 +385,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     this.rightCollapsed = false;
     this.leftWidth = null;
     this.settingsOpen = false;
-    this.viewsOpen = false;
+    this.toolsOpen = false;
     this.transparencyOpen = false;
     this.currentView = null;
     this.narrow = false;
@@ -774,6 +773,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     if (narrow !== this.narrow) {
       this.narrow = narrow;
       this.settingsOpen = false;
+      this.toolsOpen = false;
       this.transparencyOpen = false;
       this.depthOpen = false;
       this.dockMenuSystemId = null;
@@ -784,14 +784,14 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
 
   /** Clicks outside an open menu close it. */
   private readonly onDocumentPointerDown = (e: PointerEvent) => {
-    if (!this.settingsOpen && !this.viewsOpen && !this.transparencyOpen && !this.clipOpen && !this.depthOpen && !this.dockMenuSystemId) return;
+    if (!this.settingsOpen && !this.toolsOpen && !this.transparencyOpen && !this.clipOpen && !this.depthOpen && !this.dockMenuSystemId) return;
     const path = e.composedPath();
     const inside = (selector: string) => {
       const el = this.renderRoot.querySelector(selector);
       return el ? path.includes(el) : false;
     };
     if (this.settingsOpen && !inside('.menu-anchor')) this.settingsOpen = false;
-    if (this.viewsOpen && !inside('.views-button') && !inside('.views-popover')) this.viewsOpen = false;
+    if (this.toolsOpen && !inside('.tools-button') && !inside('.tools-popover')) this.toolsOpen = false;
     if (this.transparencyOpen && !inside('.transparency-button') && !inside('.transparency-popover')) this.transparencyOpen = false;
     if (this.clipOpen && !inside('.clip-button') && !inside('.clip-popover')) this.clipOpen = false;
     if (this.depthOpen && !inside('.depth-button') && !inside('.depth-popover')) this.depthOpen = false;
@@ -849,7 +849,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       await this.viewerValue!.setState(pending).catch((e) => this.reportError(e));
     } else if (this.state) {
       await this.applyLinkState(this.state);
-    } else if (this.isEmbed) {
+    } else if (this.isEmbed || this.structure || this.system) {
       await this.applyEmbedView();
     }
   }
@@ -926,6 +926,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           this.announce(this.text.selected(label(added[added.length - 1]!)));
         } else if (e.ids.length === 0) {
           this.sheetOpen = false;
+          this.rightCollapsed = false;
           this.announce(this.text.selectionCleared);
         } else if (removed.length) {
           this.announce(this.text.deselected(label(removed[0]!)));
@@ -1219,18 +1220,18 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   };
 
   private readonly onDocumentKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && (this.settingsOpen || this.viewsOpen || this.transparencyOpen || this.clipOpen || this.depthOpen || this.dockMenuSystemId)) {
+    if (e.key === 'Escape' && (this.settingsOpen || this.toolsOpen || this.transparencyOpen || this.clipOpen || this.depthOpen || this.dockMenuSystemId)) {
       const button = this.settingsOpen
         ? '.settings-button'
-        : this.viewsOpen
-          ? '.views-button'
+        : this.toolsOpen
+          ? '.tools-button'
           : this.transparencyOpen
             ? '.transparency-button'
             : this.depthOpen
               ? '.depth-button'
               : '.clip-button';
       this.settingsOpen = false;
-      this.viewsOpen = false;
+      this.toolsOpen = false;
       this.transparencyOpen = false;
       this.clipOpen = false;
       this.depthOpen = false;
@@ -1422,40 +1423,18 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
   }
 
   /**
-   * Camera bar over the scene: the views menu (named views), zoom, "overall view" and the
-   * transparency slider of the surroundings (on a narrow scene, a button that opens it). Narrow
-   * layouts also have the surroundings level here, where the wide ones have the logo.
+   * Bottom camera bar over the scene: zoom, "overall view", and surroundings transparency
+   * (plus the surroundings level stepper on narrow layouts).
    */
   private renderSceneControls() {
     const viewer = this.viewerValue;
     if (!viewer) return nothing;
     const s = this.text;
-    const current = this.currentView;
-    const go = (view: StandardView) => {
-      viewer.setView(view);
-      this.currentView = view;
-      this.viewsOpen = false;
-    };
     return html`<div class="scene-controls" role="toolbar" aria-label=${s.camera} ?data-level=${this.narrow}>
       <div class="pill glass">
-        <button
-          class="pill-btn text views-button"
-          aria-haspopup="true"
-          aria-expanded=${String(this.viewsOpen)}
-          aria-controls="views-menu"
-          aria-label=${current ? `${s.views}: ${s.view[current]}` : s.views}
-          title=${s.views}
-          @click=${() => {
-            this.viewsOpen = !this.viewsOpen;
-            this.transparencyOpen = false;
-          }}
-        >
-          <span class="pill-label">${current ? s.view[current] : s.views}</span>${icons.chevronUp}
-        </button>
-        <span class="sep zoom-part" aria-hidden="true"></span>
         <button class="pill-btn zoom-part" aria-label=${s.zoomOut} title=${s.zoomOut} @click=${() => viewer.zoom(1.25)}>${icons.zoomOut}</button>
         <button class="pill-btn zoom-part" aria-label=${s.zoomIn} title=${s.zoomIn} @click=${() => viewer.zoom(0.8)}>${icons.zoomIn}</button>
-        <span class="sep" aria-hidden="true"></span>
+        <span class="sep zoom-part" aria-hidden="true"></span>
         <button class="pill-btn" aria-label=${s.fitAll} title=${s.fitAll} @click=${() => viewer.frameAll()}>${icons.fit}</button>
         <span class="sep" aria-hidden="true"></span>
         ${this.renderTransparency(viewer)}
@@ -1469,17 +1448,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           ?data-active=${viewer.transparency > 0}
           @click=${() => {
             this.transparencyOpen = !this.transparencyOpen;
-            this.viewsOpen = false;
+            this.toolsOpen = false;
           }}
         >
           ${icons.ghost}
         </button>
         ${this.narrow ? html`<span class="sep level-sep" aria-hidden="true"></span>${this.renderLevelStepper(viewer, true)}` : nothing}
-      </div>
-      <div class="pill-popover views-popover glass" id="views-menu" role="group" aria-label=${s.views} ?hidden=${!this.viewsOpen}>
-        ${STANDARD_VIEWS.map(
-          (view) => html`<button class="menu-item" aria-pressed=${String(current === view)} @click=${() => go(view)}>${s.view[view]}</button>`,
-        )}
       </div>
       <div class="pill-popover transparency-popover glass" id="transparency-menu" role="group" aria-label=${s.transparency} ?hidden=${!this.transparencyOpen}>
         <span class="transparency-title">${s.transparency}</span>
@@ -1923,6 +1897,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const canUndo = viewer.canUndoDissect;
     const r = this.clipRange;
     const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const toolsActive = this.labels3dEnabled || this.drawActive;
     return html`<div class="studio-bar glass" role="toolbar" aria-label=${s.modeToolbar}>
       <button
         type="button"
@@ -1994,7 +1969,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         @click=${() => {
           this.depthOpen = !this.depthOpen;
           this.clipOpen = false;
-          this.viewsOpen = false;
+          this.toolsOpen = false;
           this.transparencyOpen = false;
         }}
       >
@@ -2011,7 +1986,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         @click=${() => {
           this.clipOpen = !this.clipOpen;
           this.depthOpen = false;
-          this.viewsOpen = false;
+          this.toolsOpen = false;
           this.transparencyOpen = false;
         }}
       >
@@ -2020,40 +1995,65 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       <span class="studio-sep" aria-hidden="true"></span>
       <button
         type="button"
-        class="studio-btn"
-        aria-pressed=${String(this.labels3dEnabled)}
-        aria-label=${s.labels3d}
-        title=${s.labels3dHint}
+        class="studio-btn tools-button"
+        aria-haspopup="true"
+        aria-expanded=${String(this.toolsOpen)}
+        ?data-active=${toolsActive}
+        aria-label=${s.tools}
+        title=${s.toolsHint}
         @click=${() => {
-          this.labels3dEnabled = !this.labels3dEnabled;
-          if (this.labels3dEnabled) this.updateProjectedLabels();
-          else this.projectedLabels = [];
+          this.toolsOpen = !this.toolsOpen;
+          this.depthOpen = false;
+          this.clipOpen = false;
+          this.transparencyOpen = false;
         }}
       >
-        ${icons.tag3d}<span class="studio-label">${s.labels3d}</span>
+        ${icons.tools}<span class="studio-label">${s.tools}</span>
       </button>
-      <button
-        type="button"
-        class="studio-btn"
-        aria-pressed=${String(this.drawActive)}
-        aria-label=${s.drawMode}
-        title=${s.drawHint}
-        @click=${() => {
-          this.drawActive = !this.drawActive;
-          void this.updateComplete.then(() => this.redrawDrawCanvas());
-        }}
-      >
-        ${icons.pen}<span class="studio-label">${s.drawMode}</span>
-      </button>
-      <button
-        type="button"
-        class="studio-btn"
-        aria-label=${s.screenshot}
-        title=${s.screenshotHint}
-        @click=${() => void this.openSnapshotDialog()}
-      >
-        ${icons.camera}<span class="studio-label">${s.screenshot}</span>
-      </button>
+      ${this.toolsOpen
+        ? html`<div class="tools-popover glass" role="menu" aria-label=${s.tools}>
+            <button
+              type="button"
+              class="depth-opt"
+              role="menuitemcheckbox"
+              aria-checked=${String(this.labels3dEnabled)}
+              aria-pressed=${String(this.labels3dEnabled)}
+              @click=${() => {
+                this.labels3dEnabled = !this.labels3dEnabled;
+                if (this.labels3dEnabled) this.updateProjectedLabels();
+                else this.projectedLabels = [];
+                this.toolsOpen = false;
+              }}
+            >
+              <span class="tool-opt-label">${icons.tag3d}<span>${s.labels3d}</span></span>
+            </button>
+            <button
+              type="button"
+              class="depth-opt"
+              role="menuitemcheckbox"
+              aria-checked=${String(this.drawActive)}
+              aria-pressed=${String(this.drawActive)}
+              @click=${() => {
+                this.drawActive = !this.drawActive;
+                this.toolsOpen = false;
+                void this.updateComplete.then(() => this.redrawDrawCanvas());
+              }}
+            >
+              <span class="tool-opt-label">${icons.pen}<span>${s.drawMode}</span></span>
+            </button>
+            <button
+              type="button"
+              class="depth-opt"
+              role="menuitem"
+              @click=${() => {
+                this.toolsOpen = false;
+                void this.openSnapshotDialog();
+              }}
+            >
+              <span class="tool-opt-label">${icons.camera}<span>${s.screenshot}</span></span>
+            </button>
+          </div>`
+        : nothing}
       ${this.depthOpen
         ? html`<div class="depth-popover glass" role="menu" aria-label=${s.depthPeel}>
             ${DEPTH_LAYERS.map(
@@ -2126,6 +2126,30 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             )}
           </div>`
         : nothing}
+    </div>`;
+  }
+
+  private renderModeHint(viewer: AtlasViewer) {
+    if (this.interactionMode === 'select' || this.drawActive) return nothing;
+    const s = this.text;
+    const text = this.interactionMode === 'fade' ? s.modeActiveFade : s.modeActiveHide;
+    return html`<div class="mode-hint-chip glass" role="status">
+      <span class="mode-hint-text">${text}</span>
+      ${viewer.canUndoDissect
+        ? html`<button
+            type="button"
+            class="btn small ghost"
+            @click=${() => {
+              viewer.undoDissect({ source: 'ui' });
+              this.revision++;
+            }}
+          >
+            ${s.undoDissect}
+          </button>`
+        : nothing}
+      <button type="button" class="btn small primary" @click=${() => this.setInteractionMode('select')}>
+        ${s.modeDone}
+      </button>
     </div>`;
   }
 
@@ -2340,9 +2364,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const loading = p?.phase === 'loading';
     const pct = loading && p.totalBytes ? Math.round((p.loadedBytes / p.totalBytes) * 100) : 0;
     const showStudio = Boolean(viewer && (!this.isEmbed || this.expanded));
-    const quickSystems = catalog
-      ? QUICK_SYSTEM_IDS.map((id) => catalog.manifest.systems.find((sys) => sys.id === id)).filter((sys): sys is NonNullable<typeof sys> => Boolean(sys))
-      : [];
     return html`<main class="stage" ?data-has-studio=${showStudio}>
       <div class="viewport" tabindex="0" role="application" aria-roledescription="3D" aria-label=${s.viewportLabel}></div>
       ${loading ? html`<div class="progress-line" aria-hidden="true"><span ${cssProps({ width: `${pct}%` })}></span></div>` : nothing}
@@ -2371,23 +2392,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
               <button class="btn primary load-all" @click=${() => this.run(() => this.viewerValue?.loadAll())}>
                 ${icons.layersAll}<span>${s.loadAll}</span>
               </button>
-              ${quickSystems.length
-                ? html`<div class="quick-systems-wrap">
-                    <p class="quick-systems-title">${s.quickStart}</p>
-                    <div class="quick-systems">
-                      ${quickSystems.map(
-                        (sys) => html`<button
-                          type="button"
-                          class="quick-sys-btn"
-                          @click=${() => this.run(() => this.viewerValue?.showSystem(sys.id, { source: 'ui' }))}
-                        >
-                          <span class="sys-swatch" aria-hidden="true" ${cssProps({ background: sys.color })}></span>
-                          <span>${catalog!.names.label(sys.id, this.currentLang)}</span>
-                        </button>`,
-                      )}
-                    </div>
-                  </div>`
-                : nothing}
             </div>
           </div>`
         : nothing}
@@ -2412,6 +2416,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       ${showStudio && (this.drawActive || this.drawStrokes.length > 0) ? this.renderDrawLayer() : nothing}
       ${showStudio && this.drawActive ? this.renderDrawToolbar(s) : nothing}
       ${showStudio && viewer ? this.renderStudioBar(viewer) : nothing}
+      ${showStudio && viewer ? this.renderModeHint(viewer) : nothing}
       ${showStudio && viewer && catalog ? this.renderSystemsDock(viewer, catalog) : nothing}
       ${showStudio && viewer ? this.renderCompass(viewer) : nothing}
       ${showStudio && catalog ? this.renderQuizBanner(catalog) : nothing}
@@ -2497,23 +2502,25 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         <button class="btn ghost action wide-only" ?disabled=${!viewer} aria-label=${s.reset} title=${s.reset} @click=${() => this.run(() => viewer?.reset())}>
           ${icons.reset}<span class="label-text">${s.reset}</span>
         </button>
-        ${this.renderSexSwitch()} ${this.renderLangSwitch()}
+        ${this.renderSexSwitch()}
         <slot name="desktop-actions"></slot>
         ${this.renderSettings()}
         <button class="btn ghost icon-only wide-only" aria-label=${fullscreenLabel} title=${fullscreenLabel} @click=${this.toggleFullscreen}>
           ${this.fullscreen ? icons.exitFullscreen : icons.fullscreen}
         </button>
-        <button
-          class="btn ghost icon-only panel-toggle wide-only"
-          aria-controls="info"
-          aria-expanded=${String(!this.rightCollapsed)}
-          aria-label=${this.rightCollapsed ? s.showInfoPanel : s.hideInfoPanel}
-          title=${this.rightCollapsed ? s.showInfoPanel : s.hideInfoPanel}
-          @click=${() => (this.rightCollapsed = !this.rightCollapsed)}
-        >
-          ${this.rightCollapsed ? icons.panelRightOpen : icons.panelRightClose}
-          ${this.rightCollapsed && count ? html`<span class="badge-count" aria-hidden="true">${count}</span>` : nothing}
-        </button>
+        ${count > 0
+          ? html`<button
+              class="btn ghost icon-only panel-toggle wide-only"
+              aria-controls="info"
+              aria-expanded=${String(!this.rightCollapsed)}
+              aria-label=${this.rightCollapsed ? s.showInfoPanel : s.hideInfoPanel}
+              title=${this.rightCollapsed ? s.showInfoPanel : s.hideInfoPanel}
+              @click=${() => (this.rightCollapsed = !this.rightCollapsed)}
+            >
+              ${this.rightCollapsed ? icons.panelRightOpen : icons.panelRightClose}
+              ${this.rightCollapsed ? html`<span class="badge-count" aria-hidden="true">${count}</span>` : nothing}
+            </button>`
+          : nothing}
       </div>
     </header>`;
   }
@@ -2576,7 +2583,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
 
   private toggleSettings(open = !this.settingsOpen) {
     this.settingsOpen = open;
-    this.viewsOpen = false;
+    this.toolsOpen = false;
     if (open) void this.updateComplete.then(() => (this.renderRoot.querySelector('#settings select, #settings button') as HTMLElement | null)?.focus());
   }
 
@@ -3257,7 +3264,6 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const systems = [...catalog.manifest.systems].sort((a, b) => a.order - b.order);
     if (!this.browsedSystem) {
       return html`<div class="panel-subview">
-        <p class="panel-section-hint">${s.quickStart}</p>
         <div class="systems-grid">
           ${systems.map((sys) => {
             const state = viewer ? viewer.displayOf(sys.id) : 'absent';
@@ -3692,7 +3698,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       lang=${this.uiLanguage}
       aria-label=${s.appLabel}
       ?data-left-collapsed=${this.leftCollapsed}
-      ?data-right-collapsed=${this.rightCollapsed}
+      ?data-right-collapsed=${this.rightCollapsed || selected === 0}
       ?data-sheet-open=${this.narrow && this.sheetOpen && selected > 0}
       ${cssProps(this.leftWidth ? { '--_left-size': `${this.leftWidth}px` } : {})}
     >

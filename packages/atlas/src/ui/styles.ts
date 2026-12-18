@@ -701,7 +701,7 @@ export const elementStyles = css`
     min-height: 0;
   }
   .panel-head {
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: space-between;
     min-height: 38px;
@@ -1079,24 +1079,6 @@ export const elementStyles = css`
     border-radius: 16px;
     color: var(--_scene-text);
   }
-  .views-popover {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px;
-    width: 248px;
-  }
-  .views-popover .menu-item {
-    justify-content: center;
-    color: var(--_scene-text-2);
-  }
-  .views-popover .menu-item:hover,
-  .views-popover .menu-item[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--_scene-text) 8%, transparent);
-    color: var(--_scene-text);
-  }
-  .views-popover .menu-item[aria-pressed='true'] {
-    background: var(--_scene-accent-soft);
-  }
   .transparency-popover {
     display: flex;
     flex-direction: column;
@@ -1460,9 +1442,6 @@ export const elementStyles = css`
       flex: none;
       gap: 2px;
     }
-    .actions > .lang-toggle {
-      display: none;
-    }
     main.stage {
       flex: 1 1 auto;
       min-height: 200px;
@@ -1572,11 +1551,11 @@ export const elementStyles = css`
       bottom: calc(57px + env(safe-area-inset-bottom));
       z-index: 45;
       display: block;
-      max-height: min(68%, 620px);
+      max-height: min(44dvh, 420px);
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
-      padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+      padding: 14px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
       border-top: 1px solid var(--_line);
       border-radius: 16px 16px 0 0;
       background: var(--_surface);
@@ -1639,6 +1618,7 @@ export const elementStyles = css`
   :host([layout='embed']:not([data-expanded])) aside.info,
   :host([layout='embed']:not([data-expanded])) .scene-controls,
   :host([layout='embed']:not([data-expanded])) .studio-bar,
+  :host([layout='embed']:not([data-expanded])) .mode-hint-chip,
   :host([layout='embed']:not([data-expanded])) .systems-dock,
   :host([layout='embed']:not([data-expanded])) .compass-hud,
   :host([layout='embed']:not([data-expanded])) .hover-hud,
@@ -1792,7 +1772,7 @@ export const elementStyles = css`
     background: var(--_surface);
     color: var(--_text);
     font-weight: 600;
-    box-shadow: var(--_shadow), inset 0 -2px 0 var(--_primary);
+    box-shadow: var(--_shadow);
   }
   .panel-tab-icon .icon {
     width: 15px;
@@ -2459,6 +2439,12 @@ export const elementStyles = css`
       top: 62px;
       max-width: calc(100cqw - 96px);
     }
+    .mode-hint-chip {
+      top: 56px;
+      left: max(8px, env(safe-area-inset-left));
+      max-width: calc(100cqw - 16px);
+      padding: 5px 6px 5px 10px;
+    }
   }
 
   /* ------------------------------------------------------------------ visual systems & parts explorer */
@@ -2482,9 +2468,8 @@ export const elementStyles = css`
     background: var(--_surface);
   }
   .sys-card[data-active='true'] {
-    border-color: color-mix(in srgb, var(--_primary) 45%, var(--_line));
-    background: var(--_surface);
-    box-shadow: inset 3px 0 0 var(--_primary);
+    border-color: var(--_primary);
+    background: color-mix(in srgb, var(--_soft) 30%, var(--_surface));
   }
   .sys-card-icon {
     display: grid;
@@ -2746,7 +2731,8 @@ export const elementStyles = css`
     width: 13px;
     height: 13px;
   }
-  .depth-popover {
+  .depth-popover,
+  .tools-popover {
     position: absolute;
     top: calc(100% + 8px);
     left: 56px;
@@ -2760,10 +2746,57 @@ export const elementStyles = css`
     color: var(--_scene-text);
     box-shadow: var(--_shadow-lg);
   }
+  .tools-popover {
+    left: auto;
+    right: 0;
+    width: min(230px, calc(100cqw - 24px));
+  }
+  .tool-opt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .tool-opt-label .icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .mode-hint-chip {
+    position: absolute;
+    top: 60px;
+    left: 12px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100cqw - 104px);
+    padding: 5px 6px 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    pointer-events: auto;
+  }
+  .mode-hint-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    color: var(--_scene-text);
+  }
+  .mode-hint-chip .btn {
+    min-height: 28px;
+    border-radius: 999px;
+  }
   @container stage (max-width: 640px) {
     .depth-popover {
       left: 48px;
       max-width: calc(100cqw - 64px);
+    }
+    .tools-popover {
+      right: 0;
+      left: auto;
+      max-width: calc(100cqw - 24px);
     }
   }
   .depth-opt {

@@ -88,6 +88,7 @@ export class AtlasInfo extends LitElement {
     pinned: { attribute: false },
     masked: { attribute: false },
     revision: { attribute: false },
+    activeTab: { state: true },
   };
 
   declare catalog: AtlasCatalog | null;
@@ -105,6 +106,7 @@ export class AtlasInfo extends LitElement {
   /** Hide structure identity while an "Identify highlighted" quiz question is active. */
   declare masked: boolean;
   declare revision: number;
+  declare activeTab: 'study' | 'parts';
 
   constructor() {
     super();
@@ -119,6 +121,7 @@ export class AtlasInfo extends LitElement {
     this.pinned = false;
     this.masked = false;
     this.revision = 0;
+    this.activeTab = 'study';
   }
 
   static override styles = css`
@@ -246,7 +249,7 @@ export class AtlasInfo extends LitElement {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding: 0 12px 12px 34px;
+      padding: 0 12px 12px;
     }
     .meta-strip {
       display: flex;
@@ -497,12 +500,12 @@ export class AtlasInfo extends LitElement {
     }
     .study-clinical {
       margin: 0;
-      padding: 7px 9px;
-      border-left: 3px solid var(--_primary, #0151fe);
-      border-radius: 6px;
+      padding: 8px 10px;
+      border: 1px solid color-mix(in srgb, var(--_primary, #0151fe) 26%, var(--_line, #e5e7eb));
+      border-radius: 8px;
       background: var(--_surface, #ffffff);
       font-size: 12px;
-      line-height: 1.42;
+      line-height: 1.44;
       color: var(--_text-2, #374151);
     }
     .study-clinical strong {
@@ -514,12 +517,55 @@ export class AtlasInfo extends LitElement {
       color: var(--_primary, #0151fe);
       margin-bottom: 2px;
     }
+    .info-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--_surface-3, #f3f4f6);
+      border: 1px solid var(--_line, #e5e7eb);
+    }
+    .info-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 30px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--_muted, #6b7280);
+      font-size: 12px;
+      font-weight: 550;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .info-tab:hover {
+      color: var(--_text, #111827);
+    }
+    .info-tab[aria-selected='true'] {
+      background: var(--_surface, #ffffff);
+      color: var(--_text, #111827);
+      font-weight: 600;
+      box-shadow: var(--_shadow, 0 1px 2px rgba(16, 24, 40, 0.06));
+    }
     @media (prefers-reduced-motion: reduce) {
-      summary .icon {
+      summary .icon,
+      .info-tab {
         transition: none;
       }
     }
   `;
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (changed.has('structureId')) {
+      this.activeTab = 'study';
+    }
+  }
 
   protected override updated(): void {
     this.toggleAttribute('data-expanded', this.expanded);
@@ -625,6 +671,8 @@ export class AtlasInfo extends LitElement {
     const visibleChildren = node.children.filter((child) => isStructureVisibleForSex(catalog.index, child, this.sex));
     const directChildren = visibleChildren.slice(0, 32);
     const study = getStudyGuide(catalog, node, this.lang);
+    const hasParts = ancestors.length > 0 || directChildren.length > 0 || attachments.length > 0 || synonyms.length > 0;
+    const tab = hasParts ? this.activeTab : 'study';
 
     return html`<div class="body" id=${bodyId}>
       <div class="meta-strip">
@@ -666,92 +714,115 @@ export class AtlasInfo extends LitElement {
             </button>`
           : nothing}
       </div>
-      <section class="study-card" aria-label=${s.studyMode}>
-        <div class="study-head">
-          <span class="study-badge">${icons.info}<span>${s.studyMode}</span></span>
-        </div>
-        <p class="study-summary">${study.summary}</p>
-        <dl class="study-dl">
-          <div>
-            <dt>${s.studyFunction}</dt>
-            <dd>${study.functionText}</dd>
-          </div>
-          <div>
-            <dt>${s.studyRelations}</dt>
-            <dd>${study.relationsText}</dd>
-          </div>
-        </dl>
-        ${study.clinicalNote
-          ? html`<p class="study-clinical"><strong>${s.studyClinical}</strong>${study.clinicalNote}</p>`
-          : nothing}
-      </section>
-      ${ancestors.length
-        ? html`<p class="path" title=${s.path}>
-            <span class="sr-only">${s.path}: </span>${ancestors.map(
-              (a, i) => html`${i ? html`<span class="sep" aria-hidden="true">→</span>` : nothing}<button
-                  type="button"
-                  class="crumb"
-                  lang=${names.display(a.id, this.lang)?.lang ?? 'en'}
-                  @click=${() => this.act('select-related', a.id)}
-                >
-                  ${names.label(a.id, this.lang)}
-                </button>`,
-            )}
-          </p>`
-        : nothing}
-      ${directChildren.length
-        ? html`<div class="sub-block">
-            <h3 class="sub-heading">${s.substructures(visibleChildren.length)}</h3>
-            <div class="sub-list">
-              ${directChildren.map((child) => {
-                const cSide = child.side === 'left' || child.side === 'right' ? ` (${s.sides[child.side]})` : '';
-                return html`<button
-                  type="button"
-                  class="sub-item"
-                  @click=${() => this.act('select-related', child.id)}
-                >
-                  <span>${names.label(child.id, this.lang)}${cSide}</span>
-                  ${icons.chevronRight}
-                </button>`;
-              })}
-            </div>
+      ${hasParts
+        ? html`<div class="info-tabs" role="tablist" aria-label=${s.details}>
+            <button
+              type="button"
+              role="tab"
+              class="info-tab"
+              aria-selected=${String(tab === 'study')}
+              @click=${() => (this.activeTab = 'study')}
+            >
+              ${s.infoTabStudy}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="info-tab"
+              aria-selected=${String(tab === 'parts')}
+              @click=${() => (this.activeTab = 'parts')}
+            >
+              ${s.infoTabParts}
+            </button>
           </div>`
         : nothing}
-      ${attachments.length
-        ? html`<div class="sub-block">
-            <h3 class="sub-heading">${s.attachments}</h3>
-            <div class="sub-list">
-              ${attachments.map(
-                (aid) => html`<button
-                  type="button"
-                  class="sub-item"
-                  @click=${() => this.act('select-related', aid)}
-                >
-                  <span>${names.label(aid, this.lang)}</span>
-                  ${icons.chevronRight}
-                </button>`,
-              )}
-            </div>
-          </div>`
-        : nothing}
-      ${node.entry.gap
-        ? html`<p class="note">${s.gap}: ${s.gapReasons[node.entry.gap.reason]}${node.entry.gap.note?.[noteLang] ?? node.entry.gap.note?.en
-            ? html`. ${node.entry.gap.note?.[noteLang] ?? node.entry.gap.note?.en}`
-            : nothing}</p>`
-        : !hasGeometry
-          ? html`<p class="note">${s.noGeometry}</p>`
-          : nothing}
-      ${synonyms.length
-        ? html`<details>
-            <summary>${icons.chevronRight}${s.synonyms}</summary>
-            <dl>
-              <div>
-                <dt>${s.synonyms}</dt>
-                ${synonyms.map((v) => html`<dd lang=${v.lang}>${v.entry.synonyms!.join(', ')}</dd>`)}
+      ${tab === 'study'
+        ? html`<section class="study-card" aria-label=${s.studyMode}>
+              <div class="study-head">
+                <span class="study-badge">${icons.info}<span>${s.studyMode}</span></span>
               </div>
-            </dl>
-          </details>`
-        : nothing}
+              <p class="study-summary">${study.summary}</p>
+              <dl class="study-dl">
+                <div>
+                  <dt>${s.studyFunction}</dt>
+                  <dd>${study.functionText}</dd>
+                </div>
+                <div>
+                  <dt>${s.studyRelations}</dt>
+                  <dd>${study.relationsText}</dd>
+                </div>
+              </dl>
+              ${study.clinicalNote
+                ? html`<p class="study-clinical"><strong>${s.studyClinical}</strong>${study.clinicalNote}</p>`
+                : nothing}
+            </section>
+            ${node.entry.gap
+              ? html`<p class="note">${s.gap}: ${s.gapReasons[node.entry.gap.reason]}${node.entry.gap.note?.[noteLang] ?? node.entry.gap.note?.en
+                  ? html`. ${node.entry.gap.note?.[noteLang] ?? node.entry.gap.note?.en}`
+                  : nothing}</p>`
+              : !hasGeometry
+                ? html`<p class="note">${s.noGeometry}</p>`
+                : nothing}`
+        : html`${ancestors.length
+              ? html`<p class="path" title=${s.path}>
+                  <span class="sr-only">${s.path}: </span>${ancestors.map(
+                    (a, i) => html`${i ? html`<span class="sep" aria-hidden="true">→</span>` : nothing}<button
+                        type="button"
+                        class="crumb"
+                        lang=${names.display(a.id, this.lang)?.lang ?? 'en'}
+                        @click=${() => this.act('select-related', a.id)}
+                      >
+                        ${names.label(a.id, this.lang)}
+                      </button>`,
+                  )}
+                </p>`
+              : nothing}
+            ${directChildren.length
+              ? html`<div class="sub-block">
+                  <h3 class="sub-heading">${s.substructures(visibleChildren.length)}</h3>
+                  <div class="sub-list">
+                    ${directChildren.map((child) => {
+                      const cSide = child.side === 'left' || child.side === 'right' ? ` (${s.sides[child.side]})` : '';
+                      return html`<button
+                        type="button"
+                        class="sub-item"
+                        @click=${() => this.act('select-related', child.id)}
+                      >
+                        <span>${names.label(child.id, this.lang)}${cSide}</span>
+                        ${icons.chevronRight}
+                      </button>`;
+                    })}
+                  </div>
+                </div>`
+              : nothing}
+            ${attachments.length
+              ? html`<div class="sub-block">
+                  <h3 class="sub-heading">${s.attachments}</h3>
+                  <div class="sub-list">
+                    ${attachments.map(
+                      (aid) => html`<button
+                        type="button"
+                        class="sub-item"
+                        @click=${() => this.act('select-related', aid)}
+                      >
+                        <span>${names.label(aid, this.lang)}</span>
+                        ${icons.chevronRight}
+                      </button>`,
+                    )}
+                  </div>
+                </div>`
+              : nothing}
+            ${synonyms.length
+              ? html`<details open>
+                  <summary>${icons.chevronRight}${s.synonyms}</summary>
+                  <dl>
+                    <div>
+                      <dt>${s.synonyms}</dt>
+                      ${synonyms.map((v) => html`<dd lang=${v.lang}>${v.entry.synonyms!.join(', ')}</dd>`)}
+                    </div>
+                  </dl>
+                </details>`
+              : nothing}`}
     </div>`;
   }
 }

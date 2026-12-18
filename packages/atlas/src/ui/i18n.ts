@@ -300,6 +300,13 @@ export interface UiStrings {
   studyFunction: string;
   studyRelations: string;
   studyClinical: string;
+  tools: string;
+  toolsHint: string;
+  infoTabStudy: string;
+  infoTabParts: string;
+  modeActiveFade: string;
+  modeActiveHide: string;
+  modeDone: string;
 }
 
 const uk: UiStrings = {
@@ -586,6 +593,13 @@ const uk: UiStrings = {
   studyFunction: 'Функція',
   studyRelations: 'Анатомічні зв’язки',
   studyClinical: 'Клінічна примітка',
+  tools: 'Інструменти',
+  toolsHint: 'Мітки 3D, малювання та знімок екрана',
+  infoTabStudy: 'Навчання',
+  infoTabParts: 'Будова і деталі',
+  modeActiveFade: 'Режим приглушення: торкніться структури',
+  modeActiveHide: 'Режим препарування: торкніться структури, щоб сховати',
+  modeDone: 'Готово',
 };
 
 const en: UiStrings = {
@@ -867,6 +881,13 @@ const en: UiStrings = {
   studyFunction: 'Function',
   studyRelations: 'Anatomical relations',
   studyClinical: 'Clinical note',
+  tools: 'Tools',
+  toolsHint: '3D labels, whiteboard & PNG snapshot',
+  infoTabStudy: 'Study',
+  infoTabParts: 'Anatomy & parts',
+  modeActiveFade: 'Fade mode: tap a structure to make it translucent',
+  modeActiveHide: 'Dissect mode: tap a structure to hide it',
+  modeDone: 'Done',
 };
 
 const es: UiStrings = {
@@ -1152,6 +1173,13 @@ const es: UiStrings = {
   studyFunction: 'Función principal',
   studyRelations: 'Relaciones anatómicas',
   studyClinical: 'Dato clínico',
+  tools: 'Herramientas',
+  toolsHint: 'Etiquetas 3D, pizarra y captura PNG',
+  infoTabStudy: 'Estudio',
+  infoTabParts: 'Anatomía y partes',
+  modeActiveFade: 'Modo desvanecer: toque una pieza para hacerla translúcida',
+  modeActiveHide: 'Modo disecar: toque una pieza para ocultarla',
+  modeDone: 'Listo',
 };
 
 export const UI_STRINGS: Record<UiLang, UiStrings> = { uk, en, es };
