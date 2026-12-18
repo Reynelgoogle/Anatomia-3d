@@ -151,6 +151,7 @@ export class AtlasTree extends LitElement {
       height: 100%;
       overflow-y: auto;
       overscroll-behavior: contain;
+      scrollbar-width: thin;
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
       outline: none;
@@ -168,23 +169,25 @@ export class AtlasTree extends LitElement {
       gap: 2px;
       padding-right: 6px;
       box-sizing: border-box;
-      border-radius: 8px;
+      border-radius: 6px;
       cursor: pointer;
-      color: var(--_text-2, #374151);
-      font-size: 14px;
+      color: var(--_text-2, #a4b0be);
+      font-size: 13.5px;
       font-weight: 500;
       outline: none;
+      transition: background-color 0.1s ease, color 0.1s ease;
     }
     .row:hover {
-      background: var(--_surface-3, #f3f4f6);
-      color: var(--_text, #111827);
+      background: var(--_surface-3, #242f3d);
+      color: var(--_text, #f0f4f8);
     }
     .row[aria-selected='true'] {
-      background: var(--_soft, #e5edff);
-      color: var(--_on-soft, #003ab6);
+      background: var(--_soft, rgba(53, 167, 216, 0.16));
+      color: var(--_on-soft, #73d2f6);
+      box-shadow: inset 2px 0 0 var(--_primary, #35a7d8);
     }
     .row:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--_focus, #0151fe);
+      box-shadow: inset 0 0 0 2px var(--_focus, #36b9e8);
     }
     .toggle,
     .eye {

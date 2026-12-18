@@ -127,12 +127,12 @@ export class AtlasInfo extends LitElement {
   static override styles = css`
     :host {
       display: block;
-      color: var(--_text, #111827);
+      color: var(--_text, #f0f4f8);
       font-size: 14px;
       line-height: 1.45;
-      border: 1px solid var(--_line, #e5e7eb);
-      border-radius: 12px;
-      background: var(--_surface, #ffffff);
+      border: 1px solid var(--_line, #344253);
+      border-radius: 10px;
+      background: var(--_surface-2, #1c2531);
       box-shadow: var(--_shadow, none);
     }
     header {
@@ -273,23 +273,24 @@ export class AtlasInfo extends LitElement {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 28px;
+      min-height: 30px;
       padding: 0 10px;
-      border: 1px solid var(--_line, #e5e7eb);
+      border: 1px solid var(--_line, #344253);
       border-radius: 7px;
-      background: var(--_surface-2, #f9fafb);
-      color: var(--_text-2, #374151);
+      background: var(--_surface-3, #242f3d);
+      color: var(--_text-2, #a4b0be);
       font-size: 12.5px;
       font-weight: 500;
     }
     .action-chip:hover:not(:disabled) {
-      background: var(--_surface-3, #f3f4f6);
-      color: var(--_text, #111827);
+      background: var(--_surface-4, #2b3849);
+      border-color: var(--_line-strong, #42546a);
+      color: var(--_text, #f0f4f8);
     }
     .action-chip[aria-pressed='true'] {
-      background: var(--_soft, #e5edff);
-      border-color: var(--_soft, #e5edff);
-      color: var(--_on-soft, #003ab6);
+      background: var(--_soft, rgba(53, 167, 216, 0.16));
+      border-color: color-mix(in srgb, var(--_primary, #35a7d8) 45%, var(--_line, #344253));
+      color: var(--_on-soft, #73d2f6);
     }
     .action-chip .icon {
       width: 14px;
@@ -444,10 +445,10 @@ export class AtlasInfo extends LitElement {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 10px 11px;
-      border: 1px solid color-mix(in srgb, var(--_primary, #0151fe) 22%, var(--_line, #e5e7eb));
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--_soft, #e5edff) 38%, var(--_surface-2, #f9fafb));
+      padding: 11px 12px;
+      border: 1px solid color-mix(in srgb, var(--_primary, #35a7d8) 28%, var(--_line, #344253));
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--_primary, #35a7d8) 7%, var(--_surface, #171e28));
     }
     .study-head {
       display: flex;
@@ -462,7 +463,7 @@ export class AtlasInfo extends LitElement {
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: var(--_on-soft, #003ab6);
+      color: var(--_on-soft, #73d2f6);
     }
     .study-badge .icon {
       width: 14px;
@@ -472,12 +473,12 @@ export class AtlasInfo extends LitElement {
       margin: 0;
       font-size: 13px;
       line-height: 1.48;
-      color: var(--_text, #111827);
+      color: var(--_text, #f0f4f8);
     }
     .study-dl {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       margin: 0;
     }
     .study-dl div {
@@ -488,33 +489,33 @@ export class AtlasInfo extends LitElement {
     .study-dl dt {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
     }
     .study-dl dd {
       margin: 0;
       font-size: 12.5px;
       line-height: 1.45;
-      color: var(--_text-2, #374151);
+      color: var(--_text-2, #a4b0be);
     }
     .study-clinical {
       margin: 0;
       padding: 8px 10px;
-      border: 1px solid color-mix(in srgb, var(--_primary, #0151fe) 26%, var(--_line, #e5e7eb));
-      border-radius: 8px;
-      background: var(--_surface, #ffffff);
+      border: 1px solid color-mix(in srgb, var(--_primary, #35a7d8) 30%, var(--_line, #344253));
+      border-radius: 7px;
+      background: var(--_surface, #171e28);
       font-size: 12px;
       line-height: 1.44;
-      color: var(--_text-2, #374151);
+      color: var(--_text-2, #a4b0be);
     }
     .study-clinical strong {
       display: block;
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.02em;
-      color: var(--_primary, #0151fe);
+      letter-spacing: 0.03em;
+      color: var(--_primary, #35a7d8);
       margin-bottom: 2px;
     }
     .info-tabs {
@@ -522,9 +523,9 @@ export class AtlasInfo extends LitElement {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 3px;
       padding: 3px;
-      border-radius: 9px;
-      background: var(--_surface-3, #f3f4f6);
-      border: 1px solid var(--_line, #e5e7eb);
+      border-radius: 8px;
+      background: var(--_surface, #171e28);
+      border: 1px solid var(--_line, #344253);
     }
     .info-tab {
       display: inline-flex;
@@ -536,7 +537,7 @@ export class AtlasInfo extends LitElement {
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
       font-size: 12px;
       font-weight: 550;
       white-space: nowrap;
@@ -545,13 +546,23 @@ export class AtlasInfo extends LitElement {
       transition: background-color 0.14s ease, color 0.14s ease;
     }
     .info-tab:hover {
-      color: var(--_text, #111827);
+      color: var(--_text, #f0f4f8);
     }
     .info-tab[aria-selected='true'] {
-      background: var(--_surface, #ffffff);
-      color: var(--_text, #111827);
+      background: var(--_surface-3, #242f3d);
+      color: var(--_text, #f0f4f8);
       font-weight: 600;
-      box-shadow: var(--_shadow, 0 1px 2px rgba(16, 24, 40, 0.06));
+      box-shadow: var(--_shadow, 0 1px 2px rgba(0, 0, 0, 0.25));
+    }
+    @media (pointer: coarse) {
+      .icon-button {
+        width: 38px;
+        height: 38px;
+      }
+      .action-chip,
+      .info-tab {
+        min-height: 36px;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       summary .icon,

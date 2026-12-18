@@ -26,6 +26,7 @@ import type { AtlasCatalog } from '../core/catalog/catalog.js';
 import type { SearchResult } from '../core/catalog/search.js';
 import type { AnatomySex } from '../core/catalog/sex.js';
 import type { Lang } from '../schema/index.js';
+import { cssProps } from './css-props.js';
 import type { UiStrings } from './i18n.js';
 import { icons } from './icons.js';
 
@@ -85,19 +86,20 @@ export class AtlasSearch extends LitElement {
       display: flex;
       align-items: center;
       gap: 8px;
-      height: 40px;
-      padding: 0 8px 0 12px;
-      border-radius: 8px;
-      background: var(--_surface-2, #f9fafb);
-      color: var(--_text, #111827);
-      border: 1px solid var(--_line-strong, #d1d5db);
+      height: 36px;
+      padding: 0 8px 0 11px;
+      border-radius: 7px;
+      background: var(--_surface-2, #1c2531);
+      color: var(--_text, #f0f4f8);
+      border: 1px solid var(--_line, #344253);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .box > .icon {
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
     }
     .box:focus-within {
-      border-color: var(--_focus, #0151fe);
-      box-shadow: 0 0 0 1px var(--_focus, #0151fe);
+      border-color: var(--_focus, #36b9e8);
+      box-shadow: 0 0 0 1px var(--_focus, #36b9e8);
     }
     input {
       flex: 1;
@@ -106,7 +108,7 @@ export class AtlasSearch extends LitElement {
       background: transparent;
       color: inherit;
       font: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       outline: none;
     }
     input::-webkit-search-cancel-button,
@@ -116,23 +118,23 @@ export class AtlasSearch extends LitElement {
       display: none;
     }
     input::placeholder {
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
     }
     .clear {
       border: 0;
       background: transparent;
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
       padding: 4px;
       border-radius: 6px;
       cursor: pointer;
       display: inline-grid;
     }
     .clear:hover {
-      background: var(--_surface-3, #f3f4f6);
-      color: var(--_text, #111827);
+      background: var(--_surface-3, #242f3d);
+      color: var(--_text, #f0f4f8);
     }
     .clear:focus-visible {
-      outline: 2px solid var(--_focus, #0151fe);
+      outline: 2px solid var(--_focus, #36b9e8);
     }
     ul {
       position: absolute;
@@ -146,35 +148,55 @@ export class AtlasSearch extends LitElement {
       max-height: min(60vh, 440px);
       overflow-y: auto;
       overscroll-behavior: contain;
-      border: 1px solid var(--_line, #e5e7eb);
-      border-radius: 12px;
-      background: var(--_surface, #ffffff);
-      box-shadow: var(--_shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
-      color: var(--_text, #111827);
+      scrollbar-width: thin;
+      border: 1px solid var(--_line-strong, #42546a);
+      border-radius: 10px;
+      background: var(--_surface-2, #1c2531);
+      box-shadow: var(--_shadow-lg, 0 16px 34px -8px rgba(0, 0, 0, 0.65));
+      color: var(--_text, #f0f4f8);
     }
     li {
       display: grid;
-      gap: 1px;
+      gap: 2px;
       padding: 8px 10px;
-      border-radius: 8px;
+      border-radius: 7px;
       cursor: pointer;
     }
     li[aria-selected='true'],
     li:hover {
-      background: var(--_surface-3, #f3f4f6);
+      background: var(--_surface-3, #242f3d);
+    }
+    li[aria-selected='true'] {
+      background: var(--_soft, rgba(53, 167, 216, 0.16));
+    }
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .sys-dot {
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
     }
     .name {
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 13.5px;
+      font-weight: 550;
+      color: var(--_text, #f0f4f8);
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .latin {
       font-size: 12.5px;
       font-style: italic;
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
     }
     .meta {
+      padding-left: 14px;
       font-size: 12px;
-      color: var(--_muted, #6b7280);
+      color: var(--_muted, #6f7d8d);
     }
     .tag {
       font-size: 11px;
@@ -276,11 +298,14 @@ export class AtlasSearch extends LitElement {
     const node = catalog.get(result.id)!;
     const display = catalog.names.display(result.id, this.lang);
     const system = catalog.names.display(node.system, this.lang);
+    const sysColor = catalog.system(node.system)?.color ?? null;
+    const parentGroup =
+      node.parent && node.parent.id !== node.system ? catalog.names.display(node.parent.id, this.lang) : null;
     const duplicate = this.results.some(
       (other) => other !== result && catalog.names.display(other.id, this.lang)?.text === display?.text,
     );
     const side = node.side === 'left' || node.side === 'right' ? this.strings.sides[node.side] : null;
-    return { node, display, system, duplicate, side };
+    return { node, display, system, sysColor, parentGroup, duplicate, side };
   }
 
   protected override render() {
@@ -314,7 +339,7 @@ export class AtlasSearch extends LitElement {
       <ul id=${listId} role="listbox" aria-label=${s.searchLabel} ?hidden=${!expanded}>
         ${expanded && this.results.length === 0 ? html`<li class="empty" role="option" aria-disabled="true">${s.searchEmpty}</li>` : nothing}
         ${this.results.map((result, i) => {
-          const { node, display, system, duplicate, side } = this.describe(result);
+          const { node, display, system, sysColor, parentGroup, duplicate, side } = this.describe(result);
           const hasGeometry = this.catalog!.index.hasGeometry(node, 'all');
           const matchedOther = display && result.matched.text !== display.text;
           return html`<li
@@ -324,11 +349,16 @@ export class AtlasSearch extends LitElement {
             @mousedown=${(e: MouseEvent) => e.preventDefault()}
             @click=${() => this.choose(result, true)}
           >
-            <span class="name" lang=${display?.lang ?? 'es'}
-              >${display?.text ?? node.id}${display?.fallback ? html`<span class="tag">${display.lang}</span>` : nothing}${side && duplicate ? html`, ${side}` : nothing}</span
-            >
+            <span class="name-row">
+              ${sysColor ? html`<span class="sys-dot" aria-hidden="true" ${cssProps({ background: sysColor })}></span>` : nothing}
+              <span class="name" lang=${display?.lang ?? 'es'}
+                >${display?.text ?? node.id}${display?.fallback ? html`<span class="tag">${display.lang}</span>` : nothing}${side && duplicate ? html`, ${side}` : nothing}</span
+              >
+            </span>
             <span class="meta"
-              >${system ? html`<span lang=${system.lang}>${system.text}</span>` : node.system}${matchedOther
+              >${system ? html`<span lang=${system.lang}>${system.text}</span>` : node.system}${parentGroup
+                ? html` › <span lang=${parentGroup.lang}>${parentGroup.text}</span>`
+                : nothing}${matchedOther
                 ? html` · <span lang=${result.matched.lang}>${result.matched.text}</span>`
                 : nothing}${hasGeometry ? nothing : html` · ${s.noGeometry}`}</span
             >

@@ -24,16 +24,20 @@ const atlas = document.getElementById('atlas') as HTMLElement & { theme?: string
 
 const syncTheme = (mode?: string | null) => {
   const theme = mode ?? atlas.getAttribute('theme');
-  if (theme === 'light' || theme === 'dark') {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.style.colorScheme = theme;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0e1320' : '#f9fafb');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (theme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.style.colorScheme = 'light';
+    if (meta) meta.setAttribute('content', '#F3F6FA');
+  } else if (theme === 'auto') {
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    document.documentElement.setAttribute('data-theme', prefersLight ? 'light' : 'dark');
+    document.documentElement.style.colorScheme = 'dark light';
+    if (meta) meta.setAttribute('content', prefersLight ? '#F3F6FA' : '#10151D');
   } else {
-    document.documentElement.removeAttribute('data-theme');
-    document.documentElement.style.colorScheme = 'light dark';
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', window.matchMedia('(prefers-color-scheme: dark)').matches ? '#0e1320' : '#f9fafb');
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.style.colorScheme = 'dark';
+    if (meta) meta.setAttribute('content', '#10151D');
   }
 };
 const params = new URLSearchParams(location.search);
@@ -57,10 +61,10 @@ syncTheme(atlas.getAttribute('theme'));
 
 atlas.addEventListener('anatomy:theme', (e) => {
   const detail = (e as CustomEvent<{ theme?: string }>).detail;
-  syncTheme(detail?.theme === 'auto' ? null : detail?.theme ?? null);
+  syncTheme(detail?.theme ?? null);
 });
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  if (!atlas.getAttribute('theme')) syncTheme(null);
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+  if (atlas.getAttribute('theme') === 'auto') syncTheme('auto');
 });
 
 const stateFromHash = () => new URLSearchParams(location.hash.slice(1)).get('s');

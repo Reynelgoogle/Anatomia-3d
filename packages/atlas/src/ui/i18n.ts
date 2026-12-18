@@ -307,6 +307,16 @@ export interface UiStrings {
   modeActiveFade: string;
   modeActiveHide: string;
   modeDone: string;
+  brandTitle: string;
+  brandSubtitle: string;
+  aboutApp: string;
+  offlineStatusLabel: string;
+  offlineStatusHint: string;
+  cameraReset: string;
+  rotateLeft: string;
+  rotateRight: string;
+  resetLayout: string;
+  standardViews: string;
 }
 
 const uk: UiStrings = {
@@ -600,6 +610,16 @@ const uk: UiStrings = {
   modeActiveFade: 'Режим приглушення: торкніться структури',
   modeActiveHide: 'Режим препарування: торкніться структури, щоб сховати',
   modeDone: 'Готово',
+  brandTitle: 'Anatomy 3D',
+  brandSubtitle: 'Анатомічна студія',
+  aboutApp: 'Про Anatomy 3D',
+  offlineStatusLabel: 'Автономний режим',
+  offlineStatusHint: '3D-моделі та довідник зберігаються локально',
+  cameraReset: 'Скинути камеру',
+  rotateLeft: 'Повернути ліворуч',
+  rotateRight: 'Повернути праворуч',
+  resetLayout: 'Скинути робочий простір',
+  standardViews: 'Стандартні ракурси',
 };
 
 const en: UiStrings = {
@@ -888,6 +908,16 @@ const en: UiStrings = {
   modeActiveFade: 'Fade mode: tap a structure to make it translucent',
   modeActiveHide: 'Dissect mode: tap a structure to hide it',
   modeDone: 'Done',
+  brandTitle: 'Anatomy 3D',
+  brandSubtitle: 'Anatomical Studio',
+  aboutApp: 'About Anatomy 3D',
+  offlineStatusLabel: 'Offline ready',
+  offlineStatusHint: '3D models and anatomy database stored locally',
+  cameraReset: 'Reset camera',
+  rotateLeft: 'Rotate left',
+  rotateRight: 'Rotate right',
+  resetLayout: 'Reset workspace layout',
+  standardViews: 'Standard views',
 };
 
 const es: UiStrings = {
@@ -1180,6 +1210,16 @@ const es: UiStrings = {
   modeActiveFade: 'Modo desvanecer: toque una pieza para hacerla translúcida',
   modeActiveHide: 'Modo disecar: toque una pieza para ocultarla',
   modeDone: 'Listo',
+  brandTitle: 'Anatomy 3D',
+  brandSubtitle: 'Estudio Anatómico',
+  aboutApp: 'Acerca de Anatomy 3D',
+  offlineStatusLabel: 'Modo sin conexión',
+  offlineStatusHint: 'Modelos 3D y base anatómica almacenados localmente',
+  cameraReset: 'Restablecer cámara',
+  rotateLeft: 'Rotar izquierda',
+  rotateRight: 'Rotar derecha',
+  resetLayout: 'Restaurar espacio de trabajo',
+  standardViews: 'Vistas estándar',
 };
 
 export const UI_STRINGS: Record<UiLang, UiStrings> = { uk, en, es };

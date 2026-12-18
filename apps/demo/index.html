@@ -6,58 +6,41 @@ SPDX-License-Identifier: CPAL-1.0
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Atlas 3D de Anatomía Humana</title>
-    <meta name="description" content="Atlas interactivo 3D de anatomía humana." />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#0e1320" />
+    <title>Anatomy 3D — Estudio Anatómico Profesional</title>
+    <meta name="description" content="Anatomy 3D — Estudio profesional interactivo de anatomía humana tridimensional." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#10151D" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <style>
       :root {
-        --desk-bg: #ffffff;
-        --desk-surface: #f9fafb;
-        --desk-hover: #f3f4f6;
-        --desk-line: #e5e7eb;
-        --desk-line-strong: #d1d5db;
-        --desk-text: #111827;
-        --desk-text-2: #374151;
-        --desk-muted: #6b7280;
-        --desk-primary: #0151fe;
-        --desk-primary-hover: #003ab6;
-        --desk-soft: #e5edff;
-        --desk-on-soft: #003ab6;
-        --desk-shadow: 0 18px 40px -10px rgba(16, 24, 40, 0.24);
+        --desk-bg: #10151D;
+        --desk-surface: #171E28;
+        --desk-hover: #242F3D;
+        --desk-line: #344253;
+        --desk-line-strong: #42546A;
+        --desk-text: #F0F4F8;
+        --desk-text-2: #A4B0BE;
+        --desk-muted: #6F7D8D;
+        --desk-primary: #35A7D8;
+        --desk-primary-hover: #2A92BF;
+        --desk-soft: rgba(53, 167, 216, 0.16);
+        --desk-on-soft: #6FD0F6;
+        --desk-shadow: 0 22px 44px -10px rgba(4, 8, 14, 0.72);
       }
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme='light']) {
-          --desk-bg: #141924;
-          --desk-surface: #161c29;
-          --desk-hover: #1c2433;
-          --desk-line: #273242;
-          --desk-line-strong: #374151;
-          --desk-text: #eaeaea;
-          --desk-text-2: #d1d5db;
-          --desk-muted: #9ca3af;
-          --desk-primary: #3977ff;
-          --desk-primary-hover: #0e4acd;
-          --desk-soft: #002d8f;
-          --desk-on-soft: #a8c3ff;
-          --desk-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.65);
-        }
-      }
-      :root[data-theme='dark'] {
-        --desk-bg: #141924;
-        --desk-surface: #161c29;
-        --desk-hover: #1c2433;
-        --desk-line: #273242;
-        --desk-line-strong: #374151;
-        --desk-text: #eaeaea;
-        --desk-text-2: #d1d5db;
-        --desk-muted: #9ca3af;
-        --desk-primary: #3977ff;
-        --desk-primary-hover: #0e4acd;
-        --desk-soft: #002d8f;
-        --desk-on-soft: #a8c3ff;
-        --desk-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.65);
+      :root[data-theme='light'] {
+        --desk-bg: #F3F6FA;
+        --desk-surface: #FFFFFF;
+        --desk-hover: #EBF0F6;
+        --desk-line: #D8E0EA;
+        --desk-line-strong: #C2CDD9;
+        --desk-text: #101824;
+        --desk-text-2: #3A4759;
+        --desk-muted: #64748B;
+        --desk-primary: #1476A8;
+        --desk-primary-hover: #0E5D87;
+        --desk-soft: #E1F2FB;
+        --desk-on-soft: #0C5E88;
+        --desk-shadow: 0 18px 40px -10px rgba(16, 24, 40, 0.18);
       }
 
       html,
@@ -65,8 +48,9 @@ SPDX-License-Identifier: CPAL-1.0
         margin: 0;
         height: 100%;
         overscroll-behavior: none;
-        background: var(--desk-surface);
-        font-family: 'Plus Jakarta Sans', 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--desk-bg);
+        color: var(--desk-text);
+        font-family: Inter, 'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       }
       body {
         height: 100dvh;
@@ -75,7 +59,6 @@ SPDX-License-Identifier: CPAL-1.0
       svitylo-anatomy {
         height: 100%;
       }
-
     </style>
   </head>
   <body>
