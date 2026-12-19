@@ -65,21 +65,21 @@ Sieber D. M., Andersen S. A. W., Sørensen M. S., Mikkelsen P. T., “OpenEar co
 - Changes: Millimetres converted to metres; placed into the Z-Anatomy body by a similarity transform fitted on the ossicles and the tympanic membrane (a right ear; mirrored for the left); the scala vestibuli split into its cochlear part, the vestibule, the three semicircular canals and the common bony limb along declared planes; normals recomputed; simplified to the atlas quality levels.
 - Licence audit: pending
 
-## 3D Reference Organs: Uterus v1.2, Ovaries v1.3, Fallopian Tubes v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Glands v1.1 (Human Reference Atlas)
+## 3D Reference Organs: Uterus v1.2, Ovaries v1.3, Fallopian Tubes v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Glands v1.1, Uterine Vessels v1.3 (Human Reference Atlas)
 
-Browne K., Schlehlein H., Human Reference Atlas (HuBMAP) 3D Reference Organs (Visible Human Female: Uterus v1.2, Ovary L/R v1.3, Fallopian Tube L/R v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Gland L/R v1.1), https://humanatlas.io/3d-reference-library, CC BY 4.0. Adapted for Svitylo 3D Anatomy Atlas.
+Browne K., Schlehlein H., Human Reference Atlas (HuBMAP) 3D Reference Organs (Visible Human Female: Uterus v1.2, Ovary L/R v1.3, Fallopian Tube L/R v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Gland L/R v1.1, Blood Vasculature Female v1.3), https://humanatlas.io/3d-reference-library, CC BY 4.0. Adapted for Svitylo 3D Anatomy Atlas.
 
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
-- Source: [HRA 3D Reference Object Library (Visible Human Female): uterus-female v1.2, ovary-female-left/right v1.3, fallopian-tube-female-left/right v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland-female-left/right v1.1](https://humanatlas.io/3d-reference-library), uterus v1.2, ovary v1.3, fallopian-tube v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland v1.1
-- Changes: Uniformly scaled and translated without rotation onto the atlas body coordinate frame (+Y up, +Z anterior, metres): pelvic organs and female pelvis fitted to the sacrum and pelvic girdle (scale 0.85); mammary glands fitted symmetrically to the mammary regions and pectoral fascia (scale 0.90); vertices welded across UV seams, smooth normals recomputed, palette materials assigned, and geometry simplified into standard and economy GLB chunks.
+- Source: [HRA 3D Reference Object Library (Visible Human Female): uterus-female v1.2, ovary-female-left/right v1.3, fallopian-tube-female-left/right v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland-female-left/right v1.1, blood-vasculature-female v1.3 (uterine arteries & veins)](https://humanatlas.io/3d-reference-library), uterus v1.2, ovary v1.3, fallopian-tube v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland v1.1, blood-vasculature-female v1.3
+- Changes: Uniformly scaled and translated without rotation onto the atlas body coordinate frame (+Y up, +Z anterior, metres): pelvic organs, uterine vessels, and female pelvis fitted to the sacrum and pelvic girdle (scale 0.85); mammary glands fitted symmetrically to the mammary regions and pectoral fascia (scale 0.90); vertices welded across UV seams, smooth normals recomputed, palette materials assigned, and geometry simplified into standard and economy GLB chunks.
 - Licence audit: pending
 
-## Female Surface Silhouette, External Genitalia (Vulva), Vagina, and Female Urethra (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D)
+## Female Surface Silhouette, External Genitalia (Vulva), Clitoris, Glands, Uterine Ligaments, Pelvic Vessels & Perineal Musculature (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D)
 
-Female surface morphology adapted from Z-Anatomy / BodyParts3D (DBCLS, CC BY-SA 4.0); female pelvic urogenital structures modelled for Svitylo 3D Anatomy Atlas.
+Female surface morphology adapted from Z-Anatomy / BodyParts3D (DBCLS, CC BY-SA 4.0); female pelvic urogenital, ligamentous, vascular, and perineal structures modelled for Svitylo 3D Anatomy Atlas.
 
 - Licence: [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/)
 - Source: [Svitylo 3D Anatomy Atlas & Z-Anatomy BodyParts3D female morphological adaptation](https://www.z-anatomy.com/), 1.2.0
-- Changes: Adapted surface regions of neck, thorax, breasts, abdomen, hips, glutes, and thighs to female pelvic and mammary contours, replaced external perineal cap seamlessly along shared loop with vulvar perineum & feminine pubic hair, and generated anatomically anchored vagina, female urethra, mons pubis, labia majora/minora, clitoris, vestibular bulbs, and vaginal vestibule.
+- Changes: Adapted surface regions of neck, thorax, breasts, abdomen, hips, glutes, and thighs to female pelvic and mammary contours, replaced external perineal cap seamlessly along shared loop with vulvar perineum & feminine pubic hair, and generated anatomically anchored vagina, female urethra, mons pubis, labia majora/minora, sub-parted clitoris (glans, prepuce, body, crura), vestibular bulbs, Bartholin & Skene glands, uterine/ovarian ligaments, ovarian/vaginal/clitoral vessels, and female pelvic floor & perineal muscles.
 - Licence audit: pending
 

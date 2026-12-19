@@ -98,6 +98,12 @@ const SOURCES: Record<string, HraSourceSpec> = {
     scale: MAMMARY_SCALE,
     offset: MAMMARY_OFFSET,
   },
+  bloodVasculature: {
+    file: 'blood-vasculature-female.glb',
+    url: 'https://cdn.humanatlas.io/digital-objects/ref-organ/blood-vasculature-female/v1.3/assets/3d-vh-f-blood-vasculature.glb',
+    scale: PELVIC_SCALE,
+    offset: PELVIC_OFFSET,
+  },
 };
 
 interface NamesTuple {
@@ -110,7 +116,7 @@ interface NamesTuple {
 interface GroupSpec {
   id: string;
   parent: string;
-  system: 'visceral' | 'skeletal';
+  system: 'visceral' | 'skeletal' | 'cardiovascular' | 'muscular';
   side?: Side;
   optional?: boolean;
   names: NamesTuple;
@@ -119,7 +125,7 @@ interface GroupSpec {
 interface MeshSpec {
   id: string;
   parent: string;
-  system: 'visceral' | 'skeletal';
+  system: 'visceral' | 'skeletal' | 'cardiovascular' | 'muscular';
   chunk: string;
   side?: Side;
   sourceKey: keyof typeof SOURCES;
@@ -290,6 +296,53 @@ const GROUPS: GroupSpec[] = [
       es: 'Hueso coxal (femenino)',
       la: 'Os coxae femininum',
       uk: 'Кульшова кістка (жіноча)',
+    },
+  },
+  {
+    id: 'visceral.clitoris',
+    parent: 'visceral.female_external_genitalia',
+    system: 'visceral',
+    side: 'median',
+    names: {
+      en: 'Clitoris',
+      es: 'Clítoris',
+      la: 'Clitoris',
+      uk: 'Клітор',
+    },
+  },
+  {
+    id: 'visceral.female_uterine_ligaments',
+    parent: 'visceral.female_internal_genitalia',
+    system: 'visceral',
+    names: {
+      en: 'Uterine and ovarian ligaments',
+      es: 'Ligamentos uterinos y ováricos',
+      la: 'Ligamenta uteri et ovarii',
+      uk: 'Зв’язки матки та яєчника',
+    },
+  },
+  {
+    id: 'cardiovascular.female_reproductive_vessels',
+    parent: 'cardiovascular',
+    system: 'cardiovascular',
+    optional: true,
+    names: {
+      en: 'Female reproductive vessels',
+      es: 'Vasos reproductores femeninos',
+      la: 'Vasa genitalia feminina',
+      uk: 'Судини жіночої статевої системи',
+    },
+  },
+  {
+    id: 'muscular.female_perineal_muscles',
+    parent: 'muscular.pelvic_part_of_muscular_system',
+    system: 'muscular',
+    optional: true,
+    names: {
+      en: 'Female pelvic floor & perineal muscles',
+      es: 'Suelo pélvico y periné femenino',
+      la: 'Musculi perinei feminini',
+      uk: 'М’язи тазового дна і промежини (жіночі)',
     },
   },
 ];
@@ -802,6 +855,51 @@ const MESHES: MeshSpec[] = [
       },
     ];
   }),
+  // Female uterine vessels (4, real HRA Visible Human Female CC-BY-4.0)
+  {
+    id: 'cardiovascular.uterine_artery_l',
+    parent: 'cardiovascular.female_reproductive_vessels',
+    system: 'cardiovascular',
+    chunk: 'cardiovascular.female_reproductive_vessels',
+    side: 'left',
+    sourceKey: 'bloodVasculature',
+    nodeName: 'VH_F_left_uterine_artery',
+    materialKey: 'artery',
+    names: { en: 'Uterine artery', es: 'Arteria uterina', la: 'Arteria uterina', uk: 'Маткова артерія' },
+  },
+  {
+    id: 'cardiovascular.uterine_artery_r',
+    parent: 'cardiovascular.female_reproductive_vessels',
+    system: 'cardiovascular',
+    chunk: 'cardiovascular.female_reproductive_vessels',
+    side: 'right',
+    sourceKey: 'bloodVasculature',
+    nodeName: 'VH_F_right_uterine_artery',
+    materialKey: 'artery',
+    names: { en: 'Uterine artery', es: 'Arteria uterina', la: 'Arteria uterina', uk: 'Маткова артерія' },
+  },
+  {
+    id: 'cardiovascular.uterine_vein_l',
+    parent: 'cardiovascular.female_reproductive_vessels',
+    system: 'cardiovascular',
+    chunk: 'cardiovascular.female_reproductive_vessels',
+    side: 'left',
+    sourceKey: 'bloodVasculature',
+    nodeName: 'VH_F_left_uterine_vein',
+    materialKey: 'vein',
+    names: { en: 'Uterine vein', es: 'Vena uterina', la: 'Vena uterina', uk: 'Маткова вена' },
+  },
+  {
+    id: 'cardiovascular.uterine_vein_r',
+    parent: 'cardiovascular.female_reproductive_vessels',
+    system: 'cardiovascular',
+    chunk: 'cardiovascular.female_reproductive_vessels',
+    side: 'right',
+    sourceKey: 'bloodVasculature',
+    nodeName: 'VH_F_right_uterine_vein',
+    materialKey: 'vein',
+    names: { en: 'Uterine vein', es: 'Vena uterina', la: 'Vena uterina', uk: 'Маткова вена' },
+  },
 ];
 
 async function ensureCached(spec: HraSourceSpec): Promise<string> {
@@ -976,7 +1074,12 @@ async function main() {
     ...MESHES.map((m) => m.id),
     ...allSculpted.map((s) => s.id),
   ]);
-  const newChunkIds = new Set([...MESHES.map((m) => m.chunk), 'regions.female_body']);
+  const newChunkIds = new Set([
+    ...MESHES.map((m) => m.chunk),
+    'regions.female_body',
+    'cardiovascular.female_reproductive_vessels',
+    'muscular.female_perineal_muscles',
+  ]);
 
   const baseStructures = origManifest.structures.filter(
     (s) => s.asset !== ASSET_ID && s.asset !== SCULPT_ASSET_ID && !newStructureIds.has(s.id),
@@ -1001,7 +1104,7 @@ async function main() {
     sculptedByChunk.set(s.chunk, list);
   }
 
-  const chunkMeta: { id: string; system: 'visceral' | 'skeletal' | 'regions'; priority: number; specs: MeshSpec[]; sculpted: SculptedMeshResult[] }[] = [
+  const chunkMeta: { id: string; system: 'visceral' | 'skeletal' | 'regions' | 'cardiovascular' | 'muscular'; priority: number; specs: MeshSpec[]; sculpted: SculptedMeshResult[] }[] = [
     {
       id: 'visceral.female_genital_system',
       system: 'visceral',
@@ -1029,6 +1132,20 @@ async function main() {
       priority: 24,
       specs: MESHES.filter((m) => m.chunk === 'skeletal.female_pelvis'),
       sculpted: sculptedByChunk.get('skeletal.female_pelvis') ?? [],
+    },
+    {
+      id: 'cardiovascular.female_reproductive_vessels',
+      system: 'cardiovascular',
+      priority: 45,
+      specs: MESHES.filter((m) => m.chunk === 'cardiovascular.female_reproductive_vessels'),
+      sculpted: sculptedByChunk.get('cardiovascular.female_reproductive_vessels') ?? [],
+    },
+    {
+      id: 'muscular.female_perineal_muscles',
+      system: 'muscular',
+      priority: 36,
+      specs: MESHES.filter((m) => m.chunk === 'muscular.female_perineal_muscles'),
+      sculpted: sculptedByChunk.get('muscular.female_perineal_muscles') ?? [],
     },
     {
       id: 'regions.female_body',
@@ -1197,6 +1314,7 @@ async function main() {
       system: m.system,
       kind: 'structure',
       ...(m.side ? { side: m.side } : {}),
+      ...(m.system === 'cardiovascular' || m.system === 'muscular' ? { optional: true } : {}),
       meshes: [meshIdxByStructureId.get(m.id)!],
       asset: ASSET_ID,
       review: { status: 'unreviewed' },
@@ -1208,7 +1326,7 @@ async function main() {
       system: sc.system,
       kind: 'structure',
       ...(sc.side ? { side: sc.side } : {}),
-      ...(sc.system === 'regions' || sc.id === 'visceral.female_urethra' ? { optional: true } : {}),
+      ...(sc.system === 'regions' || sc.system === 'cardiovascular' || sc.system === 'muscular' || sc.id === 'visceral.female_urethra' ? { optional: true } : {}),
       meshes: [meshIdxByStructureId.get(sc.id)!],
       asset: SCULPT_ASSET_ID,
       review: { status: 'unreviewed' },
@@ -1218,12 +1336,12 @@ async function main() {
 
   const hraFemaleAsset: AssetEntry = {
     id: ASSET_ID,
-    title: '3D Reference Organs: Uterus v1.2, Ovaries v1.3, Fallopian Tubes v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Glands v1.1 (Human Reference Atlas)',
+    title: '3D Reference Organs: Uterus v1.2, Ovaries v1.3, Fallopian Tubes v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Glands v1.1, Uterine Vessels v1.3 (Human Reference Atlas)',
     authors: ['Kristen Browne', 'Heidi Schlehlein', 'Human Reference Atlas, HuBMAP'],
     source: {
-      name: 'HRA 3D Reference Object Library (Visible Human Female): uterus-female v1.2, ovary-female-left/right v1.3, fallopian-tube-female-left/right v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland-female-left/right v1.1',
+      name: 'HRA 3D Reference Object Library (Visible Human Female): uterus-female v1.2, ovary-female-left/right v1.3, fallopian-tube-female-left/right v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland-female-left/right v1.1, blood-vasculature-female v1.3 (uterine arteries & veins)',
       url: 'https://humanatlas.io/3d-reference-library',
-      version: 'uterus v1.2, ovary v1.3, fallopian-tube v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland v1.1',
+      version: 'uterus v1.2, ovary v1.3, fallopian-tube v1.2, urinary-bladder-female v1.2, pelvis-female v1.3, mammary-gland v1.1, blood-vasculature-female v1.3',
       date: '2024-06-15',
     },
     license: {
@@ -1231,8 +1349,8 @@ async function main() {
       name: 'Creative Commons Attribution 4.0 International',
       url: 'https://creativecommons.org/licenses/by/4.0/',
     },
-    changes: 'Uniformly scaled and translated without rotation onto the atlas body coordinate frame (+Y up, +Z anterior, metres): pelvic organs and female pelvis fitted to the sacrum and pelvic girdle (scale 0.85); mammary glands fitted symmetrically to the mammary regions and pectoral fascia (scale 0.90); vertices welded across UV seams, smooth normals recomputed, palette materials assigned, and geometry simplified into standard and economy GLB chunks.',
-    attribution: 'Browne K., Schlehlein H., Human Reference Atlas (HuBMAP) 3D Reference Organs (Visible Human Female: Uterus v1.2, Ovary L/R v1.3, Fallopian Tube L/R v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Gland L/R v1.1), https://humanatlas.io/3d-reference-library, CC BY 4.0. Adapted for Svitylo 3D Anatomy Atlas.',
+    changes: 'Uniformly scaled and translated without rotation onto the atlas body coordinate frame (+Y up, +Z anterior, metres): pelvic organs, uterine vessels, and female pelvis fitted to the sacrum and pelvic girdle (scale 0.85); mammary glands fitted symmetrically to the mammary regions and pectoral fascia (scale 0.90); vertices welded across UV seams, smooth normals recomputed, palette materials assigned, and geometry simplified into standard and economy GLB chunks.',
+    attribution: 'Browne K., Schlehlein H., Human Reference Atlas (HuBMAP) 3D Reference Organs (Visible Human Female: Uterus v1.2, Ovary L/R v1.3, Fallopian Tube L/R v1.2, Urinary Bladder Female v1.2, Pelvis Female v1.3, Mammary Gland L/R v1.1, Blood Vasculature Female v1.3), https://humanatlas.io/3d-reference-library, CC BY 4.0. Adapted for Svitylo 3D Anatomy Atlas.',
     permissionBasis: 'The HRA 3D Reference Object Library publishes all Visible Human Female reference organs under CC BY 4.0, permitting commercial use and adaptation with attribution.',
     commercialUse: 'allowed',
     audit: { status: 'pending' },
@@ -1241,21 +1359,21 @@ async function main() {
 
   const svityloFemaleAsset: AssetEntry = {
     id: SCULPT_ASSET_ID,
-    title: 'Female Surface Silhouette, External Genitalia (Vulva), Vagina, and Female Urethra (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D)',
+    title: 'Female Surface Silhouette, External Genitalia (Vulva), Clitoris, Glands, Uterine Ligaments, Pelvic Vessels & Perineal Musculature (Svitylo 3D Anatomy Atlas, adapted from Z-Anatomy BodyParts3D)',
     authors: ['authorOd', 'Z-Anatomy contributors', 'BodyParts3D (DBCLS)'],
     source: {
       name: 'Svitylo 3D Anatomy Atlas & Z-Anatomy BodyParts3D female morphological adaptation',
       url: 'https://www.z-anatomy.com/',
       version: '1.2.0',
-      date: '2026-12-15',
+      date: '2026-12-18',
     },
     license: {
       id: 'CC-BY-SA-4.0',
       name: 'Creative Commons Attribution-ShareAlike 4.0 International',
       url: 'https://creativecommons.org/licenses/by-sa/4.0/',
     },
-    changes: 'Adapted surface regions of neck, thorax, breasts, abdomen, hips, glutes, and thighs to female pelvic and mammary contours, replaced external perineal cap seamlessly along shared loop with vulvar perineum & feminine pubic hair, and generated anatomically anchored vagina, female urethra, mons pubis, labia majora/minora, clitoris, vestibular bulbs, and vaginal vestibule.',
-    attribution: 'Female surface morphology adapted from Z-Anatomy / BodyParts3D (DBCLS, CC BY-SA 4.0); female pelvic urogenital structures modelled for Svitylo 3D Anatomy Atlas.',
+    changes: 'Adapted surface regions of neck, thorax, breasts, abdomen, hips, glutes, and thighs to female pelvic and mammary contours, replaced external perineal cap seamlessly along shared loop with vulvar perineum & feminine pubic hair, and generated anatomically anchored vagina, female urethra, mons pubis, labia majora/minora, sub-parted clitoris (glans, prepuce, body, crura), vestibular bulbs, Bartholin & Skene glands, uterine/ovarian ligaments, ovarian/vaginal/clitoral vessels, and female pelvic floor & perineal muscles.',
+    attribution: 'Female surface morphology adapted from Z-Anatomy / BodyParts3D (DBCLS, CC BY-SA 4.0); female pelvic urogenital, ligamentous, vascular, and perineal structures modelled for Svitylo 3D Anatomy Atlas.',
     permissionBasis: 'Adapted under CC BY-SA 4.0 (Z-Anatomy / BodyParts3D) permitting commercial use and derivative works with attribution and ShareAlike.',
     commercialUse: 'allowed',
     audit: { status: 'pending' },

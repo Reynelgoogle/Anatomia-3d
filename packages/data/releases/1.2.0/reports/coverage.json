@@ -9,15 +9,15 @@
       "withGeometry": 343,
       "gaps": 0,
       "trianglesStandard": 135742,
-      "trianglesEconomy": 66242
+      "trianglesEconomy": 66290
     },
     {
       "id": "muscular",
-      "structures": 779,
-      "withGeometry": 683,
+      "structures": 793,
+      "withGeometry": 696,
       "gaps": 0,
-      "trianglesStandard": 1339851,
-      "trianglesEconomy": 366746
+      "trianglesStandard": 1341179,
+      "trianglesEconomy": 367310
     },
     {
       "id": "skeletal",
@@ -37,19 +37,19 @@
     },
     {
       "id": "cardiovascular",
-      "structures": 704,
-      "withGeometry": 676,
+      "structures": 717,
+      "withGeometry": 688,
       "gaps": 0,
-      "trianglesStandard": 444134,
-      "trianglesEconomy": 108144
+      "trianglesStandard": 448940,
+      "trianglesEconomy": 109408
     },
     {
       "id": "visceral",
-      "structures": 231,
-      "withGeometry": 187,
+      "structures": 253,
+      "withGeometry": 207,
       "gaps": 0,
-      "trianglesStandard": 410111,
-      "trianglesEconomy": 122318
+      "trianglesStandard": 412747,
+      "trianglesEconomy": 123374
     },
     {
       "id": "nervous",
@@ -77,45 +77,45 @@
     }
   ],
   "totals": {
-    "structures": 4652,
-    "withGeometry": 4053,
+    "structures": 4701,
+    "withGeometry": 4098,
     "gaps": 0,
     "groupsWithoutGeometry": 0,
-    "chunks": 71,
+    "chunks": 73,
     "triangles": {
-      "standard": 3495951,
-      "economy": 1008663
+      "standard": 3504721,
+      "economy": 1011595
     },
     "bytes": {
-      "standard": 64513392,
-      "economy": 24697328,
-      "metadata": 3319714
+      "standard": 64662972,
+      "economy": 24755560,
+      "metadata": 3356638
     }
   },
   "names": {
     "uk": {
-      "present": 4652,
+      "present": 4701,
       "reviewed": 0,
-      "drafts": 4652,
+      "drafts": 4701,
       "machine": 3330,
       "missing": 0
     },
     "la": {
-      "present": 3674,
+      "present": 3723,
       "reviewed": 0,
       "drafts": 0,
       "machine": 0,
       "missing": 978
     },
     "en": {
-      "present": 4652,
+      "present": 4701,
       "reviewed": 0,
       "drafts": 0,
       "machine": 0,
       "missing": 0
     },
     "es": {
-      "present": 4652,
+      "present": 4701,
       "reviewed": 0,
       "drafts": 0,
       "machine": 0,
@@ -124,7 +124,7 @@
   },
   "review": {
     "anatomyReviewed": 0,
-    "anatomyUnreviewed": 4652,
+    "anatomyUnreviewed": 4701,
     "needsCorrection": 0
   },
   "gaps": [],

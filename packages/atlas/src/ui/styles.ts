@@ -1231,10 +1231,13 @@ export const elementStyles = css`
       display: inline;
     }
   }
-  @container stage (max-width: 379px) {
+  @container stage (max-width: 460px) {
     .scene-controls[data-level] > .pill {
       flex-wrap: wrap;
-      border-radius: 24px;
+      justify-content: center;
+      border-radius: 22px;
+      padding: 6px 8px;
+      row-gap: 4px;
     }
     .pill > .level-bar {
       flex-basis: 100%;
@@ -1506,6 +1509,9 @@ export const elementStyles = css`
   .only-narrow {
     display: none !important;
   }
+  .panel-backdrop {
+    display: none;
+  }
 
   /* ------------------------------------------------------------------ medium & tablet widths */
   @container (max-width: 1200px) {
@@ -1570,6 +1576,20 @@ export const elementStyles = css`
     .shell[data-right-collapsed] > aside.info {
       display: flex;
     }
+    .panel-backdrop {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 49;
+      background: rgba(6, 10, 16, 0.54);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .panel-backdrop[data-open] {
+      opacity: 1;
+      pointer-events: auto;
+    }
     aside.panel {
       position: absolute;
       z-index: 50;
@@ -1578,9 +1598,10 @@ export const elementStyles = css`
       left: 0;
       width: min(88%, 380px);
       transform: translateX(-102%);
-      transition: transform 0.2s ease;
-      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.22s step-end;
+      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.42);
       visibility: hidden;
+      touch-action: pan-y;
       padding-top: max(10px, env(safe-area-inset-top));
       /* The notice at the foot of the drawer stays clear of the logo. */
       padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 8px);
@@ -1588,15 +1609,21 @@ export const elementStyles = css`
     aside.panel[data-open] {
       transform: none;
       visibility: visible;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
     }
     .panel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 0 4px 8px;
+      padding: 0 0 6px 8px;
     }
     .panel-head .close-panel {
       display: inline-flex;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .panel-tab {
+      min-height: 42px;
     }
     .resize-handle {
       display: none;
@@ -2305,14 +2332,15 @@ export const elementStyles = css`
   }
   .clip-popover {
     position: absolute;
-    top: calc(100% + 8px);
-    left: 56px;
-    z-index: 12;
+    top: var(--_pop-top, 60px);
+    left: min(var(--_pop-left, 56px), calc(100cqw - 332px));
+    z-index: 20;
     width: min(320px, calc(100cqw - 24px));
-    max-width: calc(100cqw - 120px);
-    max-height: min(52cqb, 360px);
+    max-width: calc(100cqw - 24px);
+    max-height: min(56cqb, 360px);
     overflow: auto;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 12px;
     border-radius: 14px;
     display: flex;
@@ -2320,18 +2348,22 @@ export const elementStyles = css`
     gap: 10px;
     color: var(--_scene-text);
     box-shadow: var(--_shadow-lg);
+    pointer-events: auto;
   }
-  @container stage (max-width: 640px) {
+  @container stage (max-width: 680px) {
     .clip-popover {
-      left: 48px;
-      width: min(300px, calc(100cqw - 16px));
-      max-width: calc(100cqw - 64px);
-      max-height: min(44cqb, 300px);
-      padding: 10px;
+      top: max(78px, var(--_pop-top, 78px));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      width: auto;
+      max-width: 360px;
+      margin-inline: auto;
+      max-height: min(54cqb, 340px);
+      padding: 12px;
     }
     .clip-sliders {
       grid-template-columns: 1fr;
-      gap: 6px;
+      gap: 8px;
     }
   }
   .clip-head {
@@ -2563,8 +2595,11 @@ export const elementStyles = css`
       top: 10px;
       flex-wrap: nowrap;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
-      max-width: calc(100cqw - 88px);
+      max-width: calc(100cqw - 82px);
+      padding: 3px;
+      gap: 1px;
       border-radius: 999px;
     }
     .studio-bar::-webkit-scrollbar {
@@ -2578,20 +2613,35 @@ export const elementStyles = css`
       padding: 0;
       min-width: 38px;
       width: 38px;
+      min-height: 40px;
+      height: 40px;
+    }
+    .studio-sep {
+      flex: none;
+      margin: 0 1px;
+    }
+  }
+  @container stage (max-width: 400px) {
+    .studio-btn {
+      min-width: 35px;
+      width: 35px;
+      min-height: 38px;
       height: 38px;
     }
+  }
+  @container stage (max-width: 680px) {
     .compass-hud {
-      width: 60px;
-      height: 60px;
-      top: 10px;
-      right: 10px;
+      width: 64px;
+      height: 64px;
+      top: 8px;
+      right: 8px;
     }
     .compass-axis {
-      width: 18px;
-      height: 18px;
-      margin: -9px 0 0 -9px;
+      width: 19px;
+      height: 19px;
+      margin: -9.5px 0 0 -9.5px;
       font-size: 9.5px;
-      line-height: 18px;
+      line-height: 19px;
     }
     .systems-dock {
       display: none;
@@ -2898,32 +2948,37 @@ export const elementStyles = css`
   .depth-popover,
   .tools-popover {
     position: absolute;
-    top: calc(100% + 8px);
-    left: 56px;
-    z-index: 12;
+    top: var(--_pop-top, 60px);
+    left: min(var(--_pop-left, 56px), calc(100cqw - 272px));
+    z-index: 20;
     width: min(260px, calc(100cqw - 24px));
+    max-height: min(56cqb, 360px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 8px;
-    border-radius: 12px;
+    border-radius: 14px;
     display: flex;
     flex-direction: column;
     gap: 4px;
     color: var(--_scene-text);
     box-shadow: var(--_shadow-lg);
+    pointer-events: auto;
   }
   .tools-popover {
     left: auto;
-    right: 0;
-    width: min(230px, calc(100cqw - 24px));
+    right: max(12px, var(--_pop-right, 12px));
+    width: min(240px, calc(100cqw - 24px));
   }
   .tool-opt-label {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
   }
   .tool-opt-label .icon {
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
     flex: none;
   }
   .mode-hint-chip {
@@ -2952,15 +3007,25 @@ export const elementStyles = css`
     min-height: 28px;
     border-radius: 999px;
   }
-  @container stage (max-width: 640px) {
-    .depth-popover {
-      left: 48px;
-      max-width: calc(100cqw - 64px);
+  @container stage (max-width: 680px) {
+    .depth-popover,
+    .tools-popover {
+      top: max(78px, var(--_pop-top, 78px));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      width: auto;
+      max-width: 300px;
+      padding: 8px;
     }
     .tools-popover {
-      right: 0;
       left: auto;
-      max-width: calc(100cqw - 24px);
+      margin-left: auto;
+      width: min(260px, calc(100cqw - 20px));
+    }
+    .depth-opt {
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 13.5px;
     }
   }
   .depth-opt {

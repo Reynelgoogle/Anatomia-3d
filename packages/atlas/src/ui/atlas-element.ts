@@ -814,10 +814,12 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const narrow = width > 0 && width <= 820;
     if (narrow !== this.narrow) {
       this.narrow = narrow;
+      this.panelOpen = false;
       this.settingsOpen = false;
       this.toolsOpen = false;
       this.viewsOpen = false;
       this.transparencyOpen = false;
+      this.clipOpen = false;
       this.depthOpen = false;
       this.dockMenuSystemId = null;
     }
@@ -825,14 +827,18 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     this.redrawDrawCanvas();
   };
 
-  /** Clicks outside an open menu close it. */
+  /** Clicks outside an open menu or mobile drawer close it. */
   private readonly onDocumentPointerDown = (e: PointerEvent) => {
-    if (!this.settingsOpen && !this.toolsOpen && !this.viewsOpen && !this.transparencyOpen && !this.clipOpen && !this.depthOpen && !this.dockMenuSystemId) return;
+    const drawerOpen = this.panelOpen && this.narrow;
+    if (!drawerOpen && !this.settingsOpen && !this.toolsOpen && !this.viewsOpen && !this.transparencyOpen && !this.clipOpen && !this.depthOpen && !this.dockMenuSystemId) return;
     const path = e.composedPath();
     const inside = (selector: string) => {
       const el = this.renderRoot.querySelector(selector);
       return el ? path.includes(el) : false;
     };
+    if (drawerOpen && !inside('aside.panel') && !inside('.menu-button') && !inside('.sheet-systems-btn')) {
+      this.panelOpen = false;
+    }
     if (this.settingsOpen && !inside('.menu-anchor')) this.settingsOpen = false;
     if (this.toolsOpen && !inside('.tools-button') && !inside('.tools-popover')) this.toolsOpen = false;
     if (this.viewsOpen && !inside('.views-anchor')) this.viewsOpen = false;
@@ -1323,8 +1329,21 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     }
   };
 
+  private panelPointer: { x: number; y: number; id: number } | null = null;
+  private studioPopoverAnchor: { left: number; right: number; top: number } | null = null;
+
   private togglePanel(open = !this.panelOpen) {
     this.panelOpen = open;
+    if (open && this.narrow) {
+      this.settingsOpen = false;
+      this.toolsOpen = false;
+      this.viewsOpen = false;
+      this.transparencyOpen = false;
+      this.clipOpen = false;
+      this.depthOpen = false;
+      this.dockMenuSystemId = null;
+      this.sheetOpen = false;
+    }
     void this.updateComplete.then(() => {
       if (open) {
         const target =
@@ -1332,11 +1351,34 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             ? (this.renderRoot.querySelector('svitylo-anatomy-tree') as AtlasTree | null)
             : (this.renderRoot.querySelector('.panel-tab[aria-selected="true"]') as HTMLElement | null);
         target?.focus();
-      } else {
+      } else if (this.narrow) {
         (this.renderRoot.querySelector('.menu-button') as HTMLElement | null)?.focus();
       }
     });
   }
+
+  private readonly onPanelPointerDown = (e: PointerEvent) => {
+    if (!this.narrow || !this.panelOpen || e.pointerType === 'mouse') return;
+    const target = e.composedPath()[0] as HTMLElement | undefined;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) return;
+    this.panelPointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+
+  /** A left swipe inside the mobile drawer dismisses it naturally. */
+  private readonly onPanelPointerUp = (e: PointerEvent) => {
+    const start = this.panelPointer;
+    this.panelPointer = null;
+    if (!start || start.id !== e.pointerId || !this.narrow || !this.panelOpen) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      this.togglePanel(false);
+    }
+  };
+
+  private readonly onPanelPointerCancel = () => {
+    this.panelPointer = null;
+  };
 
   private closePanelIfNarrow() {
     if (this.panelOpen) this.panelOpen = false;
@@ -1568,7 +1610,18 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
 
   private toggleSheet(open = !this.sheetOpen) {
     const count = (this.viewerValue ? this.viewerValue.selection : this.selection).length;
-    this.sheetOpen = open && count > 0;
+    const next = open && count > 0;
+    this.sheetOpen = next;
+    if (next && this.narrow) {
+      this.panelOpen = false;
+      this.settingsOpen = false;
+      this.toolsOpen = false;
+      this.viewsOpen = false;
+      this.transparencyOpen = false;
+      this.clipOpen = false;
+      this.depthOpen = false;
+      this.dockMenuSystemId = null;
+    }
   }
 
   private readonly onSheetPointerDown = (e: PointerEvent) => {
@@ -2067,12 +2120,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         ?data-active=${this.depthLevel !== 'full'}
         aria-label=${s.depthPeel}
         title=${s.depthPeel}
-        @click=${() => {
-          this.depthOpen = !this.depthOpen;
-          this.clipOpen = false;
-          this.toolsOpen = false;
-          this.transparencyOpen = false;
-        }}
+        @click=${(e: Event) => this.toggleStudioPopover('depth', e)}
       >
         ${icons.depthPeel}<span class="studio-label">${s.depthPeel}</span>
       </button>
@@ -2084,12 +2132,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         ?data-active=${isClipped}
         aria-label=${s.crossSection}
         title=${s.crossSectionHint}
-        @click=${() => {
-          this.clipOpen = !this.clipOpen;
-          this.depthOpen = false;
-          this.toolsOpen = false;
-          this.transparencyOpen = false;
-        }}
+        @click=${(e: Event) => this.toggleStudioPopover('clip', e)}
       >
         ${icons.slice}<span class="studio-label">${s.crossSection}</span>
       </button>
@@ -2102,17 +2145,65 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
         ?data-active=${toolsActive}
         aria-label=${s.tools}
         title=${s.toolsHint}
-        @click=${() => {
-          this.toolsOpen = !this.toolsOpen;
-          this.depthOpen = false;
-          this.clipOpen = false;
-          this.transparencyOpen = false;
-        }}
+        @click=${(e: Event) => this.toggleStudioPopover('tools', e)}
       >
         ${icons.tools}<span class="studio-label">${s.tools}</span>
       </button>
-      ${this.toolsOpen
-        ? html`<div class="tools-popover glass" role="menu" aria-label=${s.tools}>
+    </div>`;
+  }
+
+  private toggleStudioPopover(which: 'depth' | 'clip' | 'tools', e?: Event) {
+    const isOpen = which === 'depth' ? this.depthOpen : which === 'clip' ? this.clipOpen : this.toolsOpen;
+    const next = !isOpen;
+    this.depthOpen = which === 'depth' && next;
+    this.clipOpen = which === 'clip' && next;
+    this.toolsOpen = which === 'tools' && next;
+    this.transparencyOpen = false;
+    this.viewsOpen = false;
+    this.settingsOpen = false;
+    this.dockMenuSystemId = null;
+    if (next && this.narrow) {
+      this.panelOpen = false;
+      this.sheetOpen = false;
+    }
+    if (next) {
+      const stage = this.renderRoot.querySelector('main.stage') as HTMLElement | null;
+      const btn = (e?.currentTarget as HTMLElement | null) ?? null;
+      if (stage && btn) {
+        const sr = stage.getBoundingClientRect();
+        const br = btn.getBoundingClientRect();
+        this.studioPopoverAnchor = {
+          left: Math.max(8, Math.round(br.left - sr.left)),
+          right: Math.max(8, Math.round(sr.right - br.right)),
+          top: Math.max(54, Math.round(br.bottom - sr.top + 8)),
+        };
+      } else {
+        this.studioPopoverAnchor = null;
+      }
+    }
+  }
+
+  /**
+   * Renders studio bar popovers as direct stage children so horizontal scrolling inside
+   * `.studio-bar` on narrow mobile screens never clips them out of view.
+   */
+  private renderStudioPopovers(viewer: AtlasViewer) {
+    if (!this.toolsOpen && !this.depthOpen && !this.clipOpen) return nothing;
+    const s = this.text;
+    const isClipped = viewer.isClipped;
+    const r = this.clipRange;
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const anchor = this.studioPopoverAnchor;
+    const styleFor = (align: 'left' | 'right') =>
+      anchor
+        ? cssProps(
+            align === 'right'
+              ? { '--_pop-top': `${anchor.top}px`, '--_pop-right': `${anchor.right}px` }
+              : { '--_pop-top': `${anchor.top}px`, '--_pop-left': `${anchor.left}px` },
+          )
+        : nothing;
+    return html`${this.toolsOpen
+        ? html`<div class="tools-popover glass" role="menu" aria-label=${s.tools} ${styleFor('right')}>
             <button
               type="button"
               class="depth-opt"
@@ -2156,7 +2247,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           </div>`
         : nothing}
       ${this.depthOpen
-        ? html`<div class="depth-popover glass" role="menu" aria-label=${s.depthPeel}>
+        ? html`<div class="depth-popover glass" role="menu" aria-label=${s.depthPeel} ${styleFor('left')}>
             ${DEPTH_LAYERS.map(
               (preset) => html`<button
                 type="button"
@@ -2170,7 +2261,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
           </div>`
         : nothing}
       ${this.clipOpen
-        ? html`<div class="clip-popover glass" role="dialog" aria-label=${s.crossSection}>
+        ? html`<div class="clip-popover glass" role="dialog" aria-label=${s.crossSection} ${styleFor('left')}>
             <div class="clip-head">
               <strong>${s.crossSection}</strong>
               <button
@@ -2226,8 +2317,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
               </div>`,
             )}
           </div>`
-        : nothing}
-    </div>`;
+        : nothing}`;
   }
 
   private renderModeHint(viewer: AtlasViewer) {
@@ -2549,6 +2639,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       ${showStudio && (this.drawActive || this.drawStrokes.length > 0) ? this.renderDrawLayer() : nothing}
       ${showStudio && this.drawActive ? this.renderDrawToolbar(s) : nothing}
       ${showStudio && viewer ? this.renderStudioBar(viewer) : nothing}
+      ${showStudio && viewer ? this.renderStudioPopovers(viewer) : nothing}
       ${showStudio && viewer ? this.renderModeHint(viewer) : nothing}
       ${showStudio && viewer && catalog ? this.renderSystemsDock(viewer, catalog) : nothing}
       ${showStudio && viewer ? this.renderCompass(viewer) : nothing}
@@ -2741,9 +2832,19 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
 
   private toggleSettings(open = !this.settingsOpen) {
     this.settingsOpen = open;
-    this.toolsOpen = false;
-    this.viewsOpen = false;
-    if (open) void this.updateComplete.then(() => (this.renderRoot.querySelector('#settings select, #settings button') as HTMLElement | null)?.focus());
+    if (open) {
+      this.toolsOpen = false;
+      this.viewsOpen = false;
+      this.depthOpen = false;
+      this.clipOpen = false;
+      this.transparencyOpen = false;
+      this.dockMenuSystemId = null;
+      if (this.narrow) {
+        this.panelOpen = false;
+        this.sheetOpen = false;
+      }
+      void this.updateComplete.then(() => (this.renderRoot.querySelector('#settings select, #settings button') as HTMLElement | null)?.focus());
+    }
   }
 
   /** Settings: sex, language, theme, economy mode, workspace reset and About/Sources (plus narrow actions). */
@@ -3607,6 +3708,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             @click=${() => {
               if (!viewer) return;
               void this.run(() => viewer.addStructures([parentNode.id], { source: 'ui', select: false, focus: viewer.sceneIsEmpty }));
+              this.closePanelIfNarrow();
             }}
           >
             ${icons.plus}<span>${s.addLayer}</span>
@@ -3618,6 +3720,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
             @click=${() => {
               if (!viewer) return;
               void this.run(() => viewer.showStructure(parentNode.id, { source: 'ui' }));
+              this.closePanelIfNarrow();
             }}
           >
             ${icons.isolate}<span>${s.isolateLayer}</span>
@@ -3704,6 +3807,7 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
                   @click=${() => {
                     if (!viewer) return;
                     void this.run(() => viewer.showStructure(node.id, { source: 'ui' }));
+                    this.closePanelIfNarrow();
                   }}
                 >
                   ${icons.isolate}
@@ -3834,7 +3938,16 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
     const savedCount = pinCount + viewCount;
     const panelTitle =
       this.panelTab === 'systems' ? s.tabSystems : this.panelTab === 'tree' ? s.tabTree : this.panelTab === 'saved' ? s.tabSaved : s.tabQuiz;
-    return html`<aside class="panel" id="panel" ?data-open=${this.panelOpen} aria-label=${s.panelSections} @keydown=${this.onPanelKeyDown}>
+    return html`<aside
+      class="panel"
+      id="panel"
+      ?data-open=${this.panelOpen}
+      aria-label=${s.panelSections}
+      @keydown=${this.onPanelKeyDown}
+      @pointerdown=${this.onPanelPointerDown}
+      @pointerup=${this.onPanelPointerUp}
+      @pointercancel=${this.onPanelPointerCancel}
+    >
       <div class="panel-head">
         <h2>${panelTitle}</h2>
         <button class="btn ghost icon-only close-panel" aria-label=${s.close} @click=${() => this.togglePanel(false)}>${icons.close}</button>
@@ -3933,7 +4046,14 @@ export class SvityloAnatomyElement extends LitElement implements ActiveEmbed {
       ?data-sheet-open=${this.narrow && this.sheetOpen && selected > 0}
       ${cssProps(this.leftWidth ? { '--_left-size': `${this.leftWidth}px` } : {})}
     >
-      ${this.renderHeader()} ${this.renderPanel()} ${this.renderStage()} ${this.renderSelection()}
+      ${this.renderHeader()}
+      <div
+        class="panel-backdrop"
+        ?data-open=${this.narrow && this.panelOpen}
+        aria-hidden="true"
+        @click=${() => this.togglePanel(false)}
+      ></div>
+      ${this.renderPanel()} ${this.renderStage()} ${this.renderSelection()}
       ${this.renderSnapshotDialog()} ${this.renderSourcesDialog()}
       <div class="sr-only announcer" role="status" aria-live="polite">${this.announcement}</div>
     </div>`;

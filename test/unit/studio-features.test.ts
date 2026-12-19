@@ -353,11 +353,170 @@ describe('female anatomy dataset, sex switching & data cleanup', () => {
     ]);
   });
 
+  it('integrates HRA uterine vessels, reproductive vasculature, ligaments, glands, clitoral sub-parts & pelvic floor muscles', async () => {
+    const catalog = await loadReleaseCatalog();
+    const { index } = catalog;
+
+    const newFemaleIds = [
+      // Clitoral sub-parts
+      'visceral.glans_of_clitoris',
+      'visceral.prepuce_of_clitoris',
+      'visceral.body_of_clitoris',
+      'visceral.crus_of_clitoris_l',
+      'visceral.crus_of_clitoris_r',
+      // Vestibular glands
+      'visceral.greater_vestibular_gland_l',
+      'visceral.greater_vestibular_gland_r',
+      'visceral.paraurethral_gland_l',
+      'visceral.paraurethral_gland_r',
+      // Uterine & ovarian ligaments
+      'visceral.female_uterine_ligaments',
+      'visceral.broad_ligament_l',
+      'visceral.broad_ligament_r',
+      'visceral.round_ligament_of_uterus_l',
+      'visceral.round_ligament_of_uterus_r',
+      'visceral.ovarian_ligament_l',
+      'visceral.ovarian_ligament_r',
+      'visceral.suspensory_ligament_of_ovary_l',
+      'visceral.suspensory_ligament_of_ovary_r',
+      'visceral.uterosacral_ligament_l',
+      'visceral.uterosacral_ligament_r',
+      'visceral.cardinal_ligament_l',
+      'visceral.cardinal_ligament_r',
+      // Real HRA + complementary female reproductive vessels
+      'cardiovascular.female_reproductive_vessels',
+      'cardiovascular.uterine_artery_l',
+      'cardiovascular.uterine_artery_r',
+      'cardiovascular.uterine_vein_l',
+      'cardiovascular.uterine_vein_r',
+      'cardiovascular.ovarian_artery_l',
+      'cardiovascular.ovarian_artery_r',
+      'cardiovascular.ovarian_vein_l',
+      'cardiovascular.ovarian_vein_r',
+      'cardiovascular.vaginal_artery_l',
+      'cardiovascular.vaginal_artery_r',
+      'cardiovascular.dorsal_artery_of_clitoris_l',
+      'cardiovascular.dorsal_artery_of_clitoris_r',
+      // Female pelvic floor & perineal musculature
+      'muscular.female_perineal_muscles',
+      'muscular.female_puborectalis_l',
+      'muscular.female_puborectalis_r',
+      'muscular.female_bulbospongiosus_l',
+      'muscular.female_bulbospongiosus_r',
+      'muscular.female_ischiocavernosus_l',
+      'muscular.female_ischiocavernosus_r',
+      'muscular.female_superficial_transverse_perineal_l',
+      'muscular.female_superficial_transverse_perineal_r',
+      'muscular.female_deep_transverse_perineal_l',
+      'muscular.female_deep_transverse_perineal_r',
+      'muscular.female_external_urethral_sphincter',
+      'muscular.female_external_anal_sphincter',
+      'muscular.female_perineal_body',
+    ];
+
+    const maleUnits = allDefaultUnitsForSex(index, 'male');
+    const femaleUnits = allDefaultUnitsForSex(index, 'female');
+
+    for (const id of newFemaleIds) {
+      const node = index.get(id);
+      expect(node, id).toBeDefined();
+      expect(isStructureVisibleForSex(index, node!, 'female'), `${id} visible in female`).toBe(true);
+      expect(isStructureVisibleForSex(index, node!, 'male'), `${id} hidden in male`).toBe(false);
+      const units = [...subtreeUnitsForSex(index, node!, 'all', 'female')];
+      expect(units.length, `${id} has female geometry units`).toBeGreaterThan(0);
+      for (const u of units) {
+        expect(femaleUnits.has(u), `${id} unit ${u} in female default`).toBe(true);
+        expect(maleUnits.has(u), `${id} unit ${u} absent in male default`).toBe(false);
+      }
+    }
+
+    // Remapping male -> female pulls in the new vessels, ligaments, and perineal muscles; female -> male strips them
+    const remappedToFemale = new Set(maleUnits);
+    remapUnitsForSex(index, remappedToFemale, 'female');
+    const sampleNewUnits = [
+      ...subtreeUnitsForSex(index, index.get('cardiovascular.uterine_artery_l')!, 'all', 'female'),
+      ...subtreeUnitsForSex(index, index.get('visceral.broad_ligament_l')!, 'all', 'female'),
+      ...subtreeUnitsForSex(index, index.get('muscular.female_puborectalis_l')!, 'all', 'female'),
+      ...subtreeUnitsForSex(index, index.get('visceral.greater_vestibular_gland_l')!, 'all', 'female'),
+      ...subtreeUnitsForSex(index, index.get('visceral.glans_of_clitoris')!, 'all', 'female'),
+    ];
+    for (const u of sampleNewUnits) expect(remappedToFemale.has(u)).toBe(true);
+
+    const remappedBackToMale = new Set(remappedToFemale);
+    remapUnitsForSex(index, remappedBackToMale, 'male');
+    for (const u of sampleNewUnits) expect(remappedBackToMale.has(u)).toBe(false);
+
+    // Search exposes uterine artery only in female mode
+    expect(catalog.search.search('arteria uterina', { lang: 'es', sex: 'female' }).map((r) => r.id)).toContain(
+      'cardiovascular.uterine_artery_l',
+    );
+    expect(catalog.search.search('arteria uterina', { lang: 'es', sex: 'male' }).map((r) => r.id)).not.toContain(
+      'cardiovascular.uterine_artery_l',
+    );
+
+    // Female `regions` surface view exposes real HRA areola/tubercles/nipple & external vulvar landmarks, NOT yellow mammary fat
+    const femaleRegionsUnits = new Set(subtreeUnitsForSex(index, index.get('regions')!, 'default', 'female'));
+    for (const surfaceId of [
+      'visceral.areola_l',
+      'visceral.areola_r',
+      'visceral.areolar_glands_l',
+      'visceral.areolar_glands_r',
+      'visceral.nipple_l',
+      'visceral.nipple_r',
+      'visceral.mons_pubis',
+      'visceral.labium_majus_l',
+      'visceral.labium_majus_r',
+      'visceral.labium_minus_l',
+      'visceral.labium_minus_r',
+      'visceral.prepuce_of_clitoris',
+      'visceral.glans_of_clitoris',
+      'visceral.vestibule_of_vagina',
+    ]) {
+      const node = index.get(surfaceId)!;
+      expect(node, surfaceId).toBeDefined();
+      expect(femaleRegionsUnits.has(node.index), `${surfaceId} visible in female regions`).toBe(true);
+    }
+    expect(femaleRegionsUnits.has(index.get('visceral.mammary_adipose_tissue_l')!.index)).toBe(false);
+    expect(femaleRegionsUnits.has(index.get('regions.urogenital_region_l')!.index)).toBe(false);
+  });
+
   it('provides offline Modo Estudio guides for all systems and key female anatomy structures and defaults to Spanish', async () => {
     const catalog = await loadReleaseCatalog();
     const targetIds = [
       ...catalog.manifest.systems.map((s) => s.id),
+      'visceral.areola_l',
+      'visceral.areolar_glands_l',
+      'visceral.nipple_l',
       'visceral.clitoris',
+      'visceral.glans_of_clitoris',
+      'visceral.prepuce_of_clitoris',
+      'visceral.body_of_clitoris',
+      'visceral.crus_of_clitoris_l',
+      'visceral.greater_vestibular_gland_l',
+      'visceral.paraurethral_gland_l',
+      'visceral.female_uterine_ligaments',
+      'visceral.broad_ligament_l',
+      'visceral.round_ligament_of_uterus_l',
+      'visceral.ovarian_ligament_l',
+      'visceral.suspensory_ligament_of_ovary_l',
+      'visceral.uterosacral_ligament_l',
+      'visceral.cardinal_ligament_l',
+      'cardiovascular.female_reproductive_vessels',
+      'cardiovascular.uterine_artery_l',
+      'cardiovascular.uterine_vein_l',
+      'cardiovascular.ovarian_artery_l',
+      'cardiovascular.ovarian_vein_l',
+      'cardiovascular.vaginal_artery_l',
+      'cardiovascular.dorsal_artery_of_clitoris_l',
+      'muscular.female_perineal_muscles',
+      'muscular.female_puborectalis_l',
+      'muscular.female_bulbospongiosus_l',
+      'muscular.female_ischiocavernosus_l',
+      'muscular.female_superficial_transverse_perineal_l',
+      'muscular.female_deep_transverse_perineal_l',
+      'muscular.female_external_urethral_sphincter',
+      'muscular.female_external_anal_sphincter',
+      'muscular.female_perineal_body',
       'visceral.vagina',
       'visceral.female_urethra',
     ];
@@ -371,6 +530,14 @@ describe('female anatomy dataset, sex switching & data cleanup', () => {
         expect(info.relationsText.length, `${id}.${lang}.relationsText`).toBeGreaterThan(10);
       }
     }
+
+    // Verify dedicated nipple/areola study guides (distinct from generic mammary gland)
+    expect(getStudyGuide(catalog, catalog.get('visceral.nipple_l')!, 'es').summary).toMatch(/papila mamaria/i);
+    expect(getStudyGuide(catalog, catalog.get('visceral.areola_l')!, 'es').summary).toMatch(/pigmentada/i);
+
+    // Verify classic surgical landmark note on uterine artery
+    const utArtEs = getStudyGuide(catalog, catalog.get('cardiovascular.uterine_artery_l')!, 'es');
+    expect(utArtEs.clinicalNote).toMatch(/agua bajo el puente/i);
 
     // Verify Spanish default and disabled Latin toggle on custom element prototype/instance when DOM exists
     expect(UI_STRINGS.es.studyMode).toBe('Modo Estudio');

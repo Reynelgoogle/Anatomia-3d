@@ -133,14 +133,431 @@ const TOPICS: readonly StudyTopic[] = [
   {
     match: (id) => id === 'visceral.clitoris',
     summary: {
-      es: 'Órgano eréctil compuesto por glande expuesto, cuerpo y pilares internos fijados a las ramas isquiopubianas.',
-      en: 'Erectile sensory organ comprising an exposed glans, body, and paired crura anchored to the ischiopubic rami.',
-      uk: 'Еректильний чутливий орган, що складається з голівки, тіла та парних ніжок, прикріплених до сідничо-лобкових гілок.',
+      es: 'Órgano eréctil compuesto por glande expuesto, prepucio, cuerpo y pilares internos fijados a las ramas isquiopubianas.',
+      en: 'Erectile sensory organ comprising an exposed glans, prepuce, body, and paired crura anchored to the ischiopubic rami.',
+      uk: 'Еректильний чутливий орган, що складається з голівки, крайньої плоті, тіла та парних ніжок, прикріплених до сідничо-лобкових гілок.',
     },
     functionText: {
       es: 'Estructura especializada de máxima densidad sensitiva somática e inervación a través del nervio dorsal del clítoris (ramo del nervio pudendo).',
       en: 'Specialized organ with dense sensory innervation conveyed via the dorsal nerve of the clitoris (pudendal branch).',
       uk: 'Спеціалізований орган високої чутливості, інервований тильним нервом клітора (гілка соромітного нерва).',
+    },
+  },
+  {
+    match: (id) => id === 'visceral.glans_of_clitoris',
+    summary: {
+      es: 'Extremo distal redondeado y visible del clítoris, cubierto por mucosa rica en terminaciones nerviosas sensitivas.',
+      en: 'Rounded visible distal tip of the clitoris covered by thin epithelium richly supplied with sensory nerve endings.',
+      uk: 'Округла видима дистальна верхівка клітора, вкрита слизовою з високою щільністю чутливих рецепторів.',
+    },
+    functionText: {
+      es: 'Concentra la sensibilidad táctil y erógena del órgano; recibe fibras de los nervios dorsales del clítoris (S2–S4).',
+      en: 'Serves as the primary sensory zone of the clitoris, innervated by the paired dorsal nerves of the clitoris (S2–S4).',
+      uk: 'Забезпечує провідну тактильну чутливість клітора через парні тильні нерви клітора (S2–S4).',
+    },
+    relationsText: {
+      es: 'Se ubica en el ángulo anterior del vestíbulo vaginal, protegido superiormente por el prepucio y unido inferiormente al frenillo de los labios menores.',
+      en: 'Lies at the anterior angle of the vaginal vestibule, hooded superiorly by the prepuce and joined inferiorly by the frenulum of the labia minora.',
+      uk: 'Розташована в передньому куті присінка піхви, зверху прикрита крайньою плоттю, знизу з’єднана з вуздечкою малих статевих губ.',
+    },
+  },
+  {
+    match: (id) => id === 'visceral.prepuce_of_clitoris',
+    summary: {
+      es: 'Pliegue mucocutáneo en capuchón formado por la fusión anterior de las hojas laterales de los labios menores.',
+      en: 'Hood-like mucocutaneous fold formed where the lateral divisions of the labia minora unite anteriorly.',
+      uk: 'Капюшоноподібна шкірно-слизова складка, утворена переднім злиттям бічних ніжок малих статевих губ.',
+    },
+    functionText: {
+      es: 'Protege mecánicamente el glande del clítoris frente a la fricción directa y mantiene su superficie húmeda y sensible.',
+      en: 'Shields the glans of the clitoris from direct mechanical friction while preserving mucosal moisture and sensitivity.',
+      uk: 'Захищає голівку клітора від механічного тертя та підтримує зволоження й чутливість слизової.',
+    },
+  },
+  {
+    match: (id) => id === 'visceral.body_of_clitoris',
+    summary: {
+      es: 'Porción cilíndrica media del clítoris formada por la unión de ambos cuerpos cavernosos rodeados por la túnica albugínea.',
+      en: 'Median cylindrical shaft of the clitoris formed by the fusion of paired corpora cavernosa within a fibrous tunica albuginea.',
+      uk: 'Серединна циліндрична частина клітора, сформована злиттям печеристих тіл у фіброзній білковій оболонці.',
+    },
+    functionText: {
+      es: 'Se angula inferiormente formando la rodilla del clítoris y se ingurgita con sangre arterial durante la excitación.',
+      en: 'Curves inferiorly at the clitoral knee toward the glans and engorges with arterial blood during arousal.',
+      uk: 'Вигинається донизу, формуючи коліно клітора, та наповнюється артеріальною кров’ю під час збудження.',
+    },
+    relationsText: {
+      es: 'Se encuentra inmediatamente inferior a la sínfisis del pubis y está recorrido dorsalmente por los vasos y nervios dorsales del clítoris.',
+      en: 'Positioned immediately inferior to the pubic symphysis, carrying the dorsal vessels and nerves along its dorsal aspect.',
+      uk: 'Залягає безпосередньо під лобковим симфізом; по спинці проходять тильні судини та нерви клітора.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.crus_of_clitoris'),
+    summary: {
+      es: 'Prolongación posterior par de tejido cavernoso que fija el clítoris a la rama isquiopubiana correspondiente.',
+      en: 'Paired posterior extension of cavernous erectile tissue anchoring the clitoris to the ipsilateral ischiopubic ramus.',
+      uk: 'Парний задній відросток печеристої тканини, що фіксує клітор до відповідної сідничо-лобкової гілки.',
+    },
+    functionText: {
+      es: 'Aporta estabilidad estructural profunda al cuerpo del clítoris y está envuelto por el músculo isquiocavernoso, que ayuda a mantener la turgencia.',
+      en: 'Provides deep structural anchorage for the clitoral body and is wrapped by the ischiocavernosus muscle to sustain engorgement.',
+      uk: 'Забезпечує глибоку фіксацію тіла клітора та охоплюється сіднично-печеристим м’язом для підтримання наповнення.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.greater_vestibular_gland'),
+    summary: {
+      es: 'Glándula mucosa par (de Bartolino) del tamaño de un guisante situada posterolateralmente al introito vaginal.',
+      en: 'Paired pea-sized mucous gland (Bartholin gland) positioned posterolateral to the vaginal introitus.',
+      uk: 'Парна слизова залоза (бартолінова) розміром із горошину, розташована задньобічно від входу в піхву.',
+    },
+    functionText: {
+      es: 'Secreta moco lubricante hacia el vestíbulo vaginal mediante un conducto que desemboca a las 4–5 y 7–8 horas; homóloga de las glándulas bulbouretrales masculinas.',
+      en: 'Secretes lubricating mucus into the vaginal vestibule (opening at 4–5 and 7–8 o’clock); homologous to the male bulbourethral glands.',
+      uk: 'Виділяє змащувальний слиз у присінок піхви; ембріологічно гомологічна цибулинно-сечівниковим залозам чоловіка.',
+    },
+    clinicalNote: {
+      es: 'La obstrucción de su conducto excretor puede originar un quiste o absceso de la glándula de Bartolino.',
+      en: 'Blockage of its excretory duct can produce a Bartholin gland cyst or painful abscess.',
+      uk: 'Закупорювання вивідної протоки може спричинити кісту або абсцес бартолінової залози.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.paraurethral_gland'),
+    summary: {
+      es: 'Glándula exocrina par (de Skene) situada a ambos lados de la uretra femenina distal en la pared vaginal anterior.',
+      en: 'Paired exocrine gland (Skene gland) flanking the distal female urethra along the anterior vaginal wall.',
+      uk: 'Парна залоза (Скіна), що розташована обабіч дистального відділу жіночого сечівника в передній стінці піхви.',
+    },
+    functionText: {
+      es: 'Secreta fluido lubricante y antimicrobiano cerca del meato uretral externo; representa el homólogo embriológico femenino de la próstata.',
+      en: 'Produces lubricating fluid draining near the external urethral meatus; embryologically homologous to the male prostate.',
+      uk: 'Виділяє захисний секрет біля зовнішнього отвору сечівника; є ембріологічним гомологом передміхурової залози.',
+    },
+  },
+  {
+    match: (id) => id === 'visceral.female_uterine_ligaments',
+    summary: {
+      es: 'Sistema de pliegues peritoneales y condensaciones fibromusculares que sostienen el útero, las trompas y los ovarios dentro de la pelvis menor.',
+      en: 'System of peritoneal folds and fibromuscular condensations suspending and stabilizing the uterus, tubes, and ovaries in the lesser pelvis.',
+      uk: 'Комплекс очеревинних складок і фіброзно-м’язових зв’язок, що фіксують матку, труби та яєчники в малому тазі.',
+    },
+    functionText: {
+      es: 'Mantiene la anteversión/anteflexión fisiológica uterina y conduce los paquetes neurovasculares ováricos y uterinos.',
+      en: 'Maintains normal uterine anteversion/anteflexion and transmits ovarian and uterine neurovascular bundles.',
+      uk: 'Підтримує фізіологічне положення матки та проводить судинно-нервові пучки до органів малого таза.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.broad_ligament'),
+    summary: {
+      es: 'Doble hoja peritoneal coronal que se extiende desde los bordes laterales del útero hasta la pared lateral de la pelvis.',
+      en: 'Coronal double-layered peritoneal fold draping from the lateral uterine margins to the lateral pelvic wall.',
+      uk: 'Подвійна складка очеревини, що тягнеться від бічних країв матки до бічної стінки таза.',
+    },
+    functionText: {
+      es: 'Se subdivide en mesometrio, mesosálpinx y mesovario; envuelve y protege los vasos uterinos, ligamentos redondos, trompas y uréteres en su base.',
+      en: 'Subdivided into mesometrium, mesosalpinx, and mesovarium; conveys uterine vessels, round ligaments, and suspends the uterine tubes.',
+      uk: 'Поділяється на мезометрій, мезосальпінкс і мезоварій; охоплює маткові судини, труби та круглу зв’язку.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.round_ligament_of_uterus'),
+    summary: {
+      es: 'Cordón fibromuscular par que se origina en el ángulo tubárico del útero y desciende hacia el conducto inguinal.',
+      en: 'Paired fibromuscular cord extending from each uterine cornu anterolaterally through the inguinal canal.',
+      uk: 'Парний фіброзно-м’язовий тяж від рогу матки до пахвинного каналу.',
+    },
+    functionText: {
+      es: 'Tracciona anteriormente del fondo uterino para mantener su posición de anteversión y termina en el tejido subcutáneo del labio mayor.',
+      en: 'Helps maintain anterior tilt (anteversion) of the uterine fundus and terminates in the subcutaneous tissue of the labium majus.',
+      uk: 'Допомагає утримувати тіло матки в антеверзії та закінчується в тканині великої статевої губи.',
+    },
+    clinicalNote: {
+      es: 'Durante el embarazo, su estiramiento rápido puede provocar el dolor pélvico agudo conocido como dolor del ligamento redondo.',
+      en: 'Rapid stretching during pregnancy can cause characteristic sharp groin discomfort (round ligament pain).',
+      uk: 'Швидке розтягнення під час вагітності може спричиняти біль у пахвинній ділянці.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.ovarian_ligament'),
+    summary: {
+      es: 'Ligamento fibromuscular corto que conecta el polo medial del ovario con la cara lateral del útero inferior a la trompa.',
+      en: 'Short fibromuscular band connecting the medial pole of the ovary to the lateral uterus just inferior to the uterine tube.',
+      uk: 'Коротка фіброзно-м’язова зв’язка між медіальним полюсом яєчника та боковою стінкою матки.',
+    },
+    functionText: {
+      es: 'Estabiliza el ovario junto al útero y forma el trayecto de las ramas anastomóticas entre las arterias ovárica y uterina.',
+      en: 'Tethers the ovary to the uterus and carries anastomotic branches between the ovarian and uterine arteries.',
+      uk: 'Фіксує яєчник до матки та містить анастомози між яєчниковою і матковою артеріями.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.suspensory_ligament_of_ovary'),
+    summary: {
+      es: 'Pliegue peritoneal (ligamento infundibulopélvico) que une el polo lateral del ovario con la pared lateral pélvica.',
+      en: 'Peritoneal fold (infundibulopelvic ligament) extending from the lateral pole of the ovary toward the pelvic brim.',
+      uk: 'Очеревинна складка (лійко-тазова зв’язка) від латерального полюса яєчника до стінки таза.',
+    },
+    functionText: {
+      es: 'Aloja y conduce la arteria y vena ováricas, nervios y vasos linfáticos hacia y desde el ovario.',
+      en: 'Encloses and transmits the ovarian artery, ovarian vein, autonomic nerves, and lymphatics supplying the ovary.',
+      uk: 'Містить яєчникову артерію, вену, лімфатичні судини та нерви яєчника.',
+    },
+    clinicalNote: {
+      es: 'Referencia quirúrgica clave en ooforectomía por la cercanía del uréter al cruzar los vasos ilíacos.',
+      en: 'Key surgical landmark during oophorectomy due to the close proximity of the ureter crossing the pelvic brim.',
+      uk: 'Важливий хірургічний орієнтир під час оофоректомії через близьке розташування сечоводу.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.uterosacral_ligament'),
+    summary: {
+      es: 'Banda fibromuscular par que se extiende desde la cara posterior del cuello uterino hasta el sacro (S2–S3).',
+      en: 'Paired fibromuscular band running from the posterior supravaginal cervix laterally around the rectum to the sacrum (S2–S3).',
+      uk: 'Парна фіброзно-м’язова зв’язка від задньої поверхні шийки матки до крижової кістки (S2–S3).',
+    },
+    functionText: {
+      es: 'Tracciona posteriormente del cérvix para mantener la anteversión uterina y aporta soporte de nivel I contra el prolapso de órganos pélvicos.',
+      en: 'Pulls the cervix posteriorly to maintain anteversion and provides primary Level I apical support against pelvic organ prolapse.',
+      uk: 'Утримує шийку матки ззаду, підтримує антеверзію та запобігає пролапсу тазових органів.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.cardinal_ligament'),
+    summary: {
+      es: 'Condensación densa de tejido conectivo endopélvico (de Mackenrodt o cervical transverso) en la base del ligamento ancho.',
+      en: 'Dense condensation of endopelvic fascia (Mackenrodt / transverse cervical ligament) at the base of the broad ligament.',
+      uk: 'Щільне ущільнення тазової фасції (Маккенродта) біля основи широкої зв’язки матки.',
+    },
+    functionText: {
+      es: 'Constituye el principal sostén lateral pasivo del cuello uterino y la cúpula vaginal; contiene el pedículo vascular uterino.',
+      en: 'Provides the primary passive lateral support of the cervix and upper vagina while enclosing the uterine vessels.',
+      uk: 'Головна бічна пасивна опора шийки матки й склепіння піхви; містить маткові судини.',
+    },
+  },
+  {
+    match: (id) => id === 'cardiovascular.female_reproductive_vessels',
+    summary: {
+      es: 'Red vascular pélvica y gonadal dedicada a la irrigación y el drenaje del útero, ovarios, trompas, vagina y clítoris.',
+      en: 'Specialized pelvic and gonadal vascular network supplying and draining the uterus, ovaries, tubes, vagina, and clitoris.',
+      uk: 'Судинна мережа малого таза й гонад, що забезпечує кровопостачання матки, яєчників, труб, піхви та клітора.',
+    },
+    functionText: {
+      es: 'Combina ramas de la ilíaca interna (uterina, vaginal, pudenda interna) con vasos gonadales directos desde la aorta abdominal, VCI y vena renal izquierda.',
+      en: 'Combines internal iliac branches (uterine, vaginal, internal pudendal) with gonadal vessels arising from the aorta, IVC, and left renal vein.',
+      uk: 'Поєднує гілки внутрішньої клубової артерії з гонадними судинами від черевної аорти, НПВ і лівої ниркової вени.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('cardiovascular.uterine_artery'),
+    summary: {
+      es: 'Principal arteria del útero (malla anatómica HRA Visible Human Female), rama del tronco anterior de la arteria ilíaca interna.',
+      en: 'Primary artery supplying the uterus (real HRA Visible Human Female mesh), arising from the anterior division of the internal iliac artery.',
+      uk: 'Головна артерія матки (модель HRA Visible Human Female), гілка переднього стовбура внутрішньої клубової артерії.',
+    },
+    functionText: {
+      es: 'Recorre la base del ligamento ancho hacia el istmo uterino y asciende de forma tortuosa por el borde lateral irrigando miometrio, cérvix, vagina superior y trompas.',
+      en: 'Traverses the base of the broad ligament to the uterine isthmus and ascends along the lateral border supplying myometrium, cervix, upper vagina, and tubes.',
+      uk: 'Проходить в основі широкої зв’язки до шийки й піднімається вздовж бічного краю матки, живлячи міометрій, шийку й труби.',
+    },
+    relationsText: {
+      es: 'Discurre medialmente dentro del ligamento cardinal y se anastomosa superiormente con las ramas tubárica y ovárica.',
+      en: 'Courses medially through the cardinal ligament and anastomoses superiorly with the ovarian and tubal arterial branches.',
+      uk: 'Прямує медіально в кардинальній зв’язці й анастомозує з гілками яєчникової артерії.',
+    },
+    clinicalNote: {
+      es: 'Regla quirúrgica clásica ("agua bajo el puente"): la arteria uterina cruza por encima (anterior y superior) del uréter a ~1,5–2 cm lateral del cuello uterino.',
+      en: 'Classic surgical rule ("water under the bridge"): the uterine artery crosses superior and anterior to the ureter ~1.5–2 cm lateral to the cervix.',
+      uk: 'Класичне хірургічне правило («вода під мостом»): маткова артерія перетинає сечовід зверху й спереду на відстані ~1,5–2 см від шийки матки.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('cardiovascular.uterine_vein'),
+    summary: {
+      es: 'Vena satélite par (malla HRA Visible Human Female) originada en el plexo venoso uterino en los bordes laterales del útero.',
+      en: 'Paired satellite vein (real HRA Visible Human Female mesh) arising from the uterine venous plexus along the lateral uterus.',
+      uk: 'Парна вена (модель HRA Visible Human Female), що виходить із маткового венозного сплетення.',
+    },
+    functionText: {
+      es: 'Drena la sangre venosa del útero, cérvix y cúpula vaginal a través del ligamento cardinal hacia la vena ilíaca interna.',
+      en: 'Drains venous blood from the uterus, cervix, and upper vagina through the cardinal ligament into the internal iliac vein.',
+      uk: 'Відводить венозну кров від матки, шийки та верхньої частини піхви у внутрішню клубову вену.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('cardiovascular.ovarian_artery'),
+    summary: {
+      es: 'Arteria gonadal larga y par originada directamente de la cara anterolateral de la aorta abdominal a nivel de L2.',
+      en: 'Paired long gonadal artery arising directly from the anterolateral abdominal aorta near L2.',
+      uk: 'Парна довга гонадна артерія, що відходить безпосередньо від передньобічної стінки черевної аорти на рівні L2.',
+    },
+    functionText: {
+      es: 'Desciende por el retroperitoneo, cruza el borde pélvico dentro del ligamento suspensorio del ovario e irriga el ovario y la porción ampular/fimbriada de la trompa.',
+      en: 'Descends retroperitoneally inside the suspensory ligament of the ovary to perfuse the ovary and lateral uterine tube.',
+      uk: 'Спускається заочеревинно в підвішувальній зв’язці яєчника та живить яєчник і ампулу маткової труби.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('cardiovascular.ovarian_vein'),
+    summary: {
+      es: 'Vena gonadal par formada a partir del plexo pampiniforme que rodea el ovario y asciende junto a la arteria ovárica.',
+      en: 'Paired gonadal vein arising from the pampiniform venous plexus of the ovary and ascending alongside the ovarian artery.',
+      uk: 'Парна гонадна вена, що формується з лозоподібного сплетення яєчника.',
+    },
+    functionText: {
+      es: 'Presenta drenaje asimétrico característico: la vena ovárica derecha drena directamente en la vena cava inferior y la izquierda en la vena renal izquierda.',
+      en: 'Exhibits classic asymmetric drainage: the right empties into the inferior vena cava while the left drains into the left renal vein.',
+      uk: 'Має асиметричний відтік: права впадає в нижню порожнисту вену, а ліва — у ліву ниркову вену.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('cardiovascular.vaginal_artery'),
+    summary: {
+      es: 'Arteria pélvica par que suele originarse de la división anterior de la ilíaca interna o como rama de la arteria uterina.',
+      en: 'Paired pelvic artery arising from the anterior internal iliac division or branching directly from the uterine artery.',
+      uk: 'Парна артерія таза, гілка переднього стовбура внутрішньої клубової або маткової артерії.',
+    },
+    functionText: {
+      es: 'Irriga las paredes anterior y posterior de la vagina, la base vesical y el bulbo del vestíbulo formando anastomosis longitudinales mediales.',
+      en: 'Supplies the anterior and posterior vaginal walls, bladder base, and vestibular bulbs via longitudinal anastomoses.',
+      uk: 'Забезпечує кровопостачання стінок піхви, основи сечового міхура та цибулин присінка.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('cardiovascular.dorsal_artery_of_clitoris'),
+    summary: {
+      es: 'Rama terminal de la arteria pudenda interna que recorre la cara dorsal del cuerpo del clítoris hacia el glande.',
+      en: 'Terminal branch of the internal pudendal artery coursing along the dorsal aspect of the clitoral body toward the glans.',
+      uk: 'Кінцева гілка внутрішньої соромітної артерії, що йде спинкою тіла клітора до голівки.',
+    },
+    functionText: {
+      es: 'Proporciona el principal aporte arterial al glande, prepucio y tejido eréctil distal del clítoris.',
+      en: 'Delivers the primary arterial inflow to the glans, prepuce, and distal erectile tissue of the clitoris.',
+      uk: 'Забезпечує основний приплив артеріальної крові до голівки та еректильної тканини клітора.',
+    },
+  },
+  {
+    match: (id) => id === 'muscular.female_perineal_muscles',
+    summary: {
+      es: 'Conjunto de músculos estriados del suelo pélvico y del periné femenino que cierran el estrecho inferior de la pelvis alrededor de uretra, vagina y ano.',
+      en: 'Striated pelvic floor and perineal musculature closing the pelvic outlet around the female urethra, vagina, and anal canal.',
+      uk: 'Посмуговані м’язи тазового дна й жіночої промежини, що закривають вихід із таза навколо сечівника, піхви та ануса.',
+    },
+    functionText: {
+      es: 'Sostienen activamente las vísceras pélvicas frente a la presión intraabdominal, aseguran la continencia urinaria y fecal y colaboran durante el parto.',
+      en: 'Actively support pelvic organs against intra-abdominal pressure, maintain urinary/fecal continence, and participate during childbirth.',
+      uk: 'Активно підтримують органи таза, забезпечують утримання сечі й калу та беруть участь у пологах.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('muscular.female_puborectalis'),
+    summary: {
+      es: 'Fascículo medial en forma de asa en U del músculo elevador del ano que se extiende desde el pubis rodeando posteriormente el recto.',
+      en: 'U-shaped medial sling of the levator ani arising from the pubis and wrapping posteriorly around the anorectal junction.',
+      uk: 'U-подібна петля м’яза — підіймача відхідника, що охоплює ззаду аноректальний перехід.',
+    },
+    functionText: {
+      es: 'Genera el ángulo anorrectal de ~90° en reposo, esencial para la continencia fecal, y se relaja voluntariamente durante la defecación.',
+      en: 'Maintains the ~90° anorectal angle essential for fecal continence and relaxes during defecation.',
+      uk: 'Формує аноректальний кут (~90°), необхідний для утримання калу, та розслаблюється під час дефекації.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('muscular.female_bulbospongiosus'),
+    summary: {
+      es: 'Músculo par del espacio perineal superficial que envuelve lateralmente el bulbo del vestíbulo y el orificio vaginal.',
+      en: 'Paired superficial perineal muscle enveloping each vestibular bulb and encircling the vaginal introitus.',
+      uk: 'Парний м’яз поверхневого простору промежини, що охоплює цибулину присінка та вхід у піхву.',
+    },
+    functionText: {
+      es: 'Estrecha el introito vaginal, comprime las glándulas vestibulares mayores (de Bartolino) y favorece la ingurgitación venosa del clítoris.',
+      en: 'Constricts the vaginal introitus, compresses the greater vestibular glands, and assists venous engorgement of erectile tissue.',
+      uk: 'Звужує вхід у піхву, стискає бартолінові залози та сприяє кровонаповненню клітора.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('muscular.female_ischiocavernosus'),
+    summary: {
+      es: 'Músculo par del periné superficial dispuesto sobre cada pilar del clítoris a lo largo de la rama isquiopubiana.',
+      en: 'Paired superficial perineal muscle overlying each crus of the clitoris along the ischiopubic ramus.',
+      uk: 'Парний поверхневий м’яз промежини, що покриває ніжку клітора вздовж сідничо-лобкової гілки.',
+    },
+    functionText: {
+      es: 'Comprime los pilares del clítoris contra el hueso isquiopubiano, reduciendo el retorno venoso para sostener la tumescencia.',
+      en: 'Compresses the clitoral crus against the ischiopubic ramus, impeding venous outflow to maintain engorgement.',
+      uk: 'Притискає ніжку клітора до кістки, сповільнюючи венозний відтік і підтримуючи наповнення.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('muscular.female_superficial_transverse_perineal'),
+    summary: {
+      es: 'Banda muscular estrecha y par que cruza transversalmente desde la tuberosidad isquiática hasta el cuerpo perineal.',
+      en: 'Narrow paired muscle spanning transversely from the ischial tuberosity to the central perineal body.',
+      uk: 'Вузький парний м’яз, що йде поперечно від сідничного горба до сухожильного центру промежини.',
+    },
+    functionText: {
+      es: 'Estabiliza el centro tendinoso del periné y sirve de punto de anclaje compartido para los músculos perineales superficiales y el esfínter anal externo.',
+      en: 'Stabilizes the central perineal body, anchoring surrounding superficial perineal muscles and the external anal sphincter.',
+      uk: 'Стабілізує сухожильний центр промежини як спільну точку прикріплення сусідніх м’язів.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('muscular.female_deep_transverse_perineal'),
+    summary: {
+      es: 'Lámina muscular del espacio perineal profundo situada entre las ramas isquiopubianas, atravesada por la uretra y la vagina.',
+      en: 'Muscular sheet of the deep perineal pouch spanning the ischiopubic rami around the female urethra and vagina.',
+      uk: 'М’язова пластинка глибокого простору промежини між сідничо-лобковими гілками навколо сечівника та піхви.',
+    },
+    functionText: {
+      es: 'Refuerza la estabilidad del diafragma urogenital y colabora con el esfínter uretral en la continencia.',
+      en: 'Reinforces the urogenital diaphragm and supports the urethral sphincter mechanism during continence.',
+      uk: 'Зміцнює сечостатеву діафрагму та підтримує функцію сфінктера сечівника.',
+    },
+  },
+  {
+    match: (id) => id === 'muscular.female_external_urethral_sphincter',
+    summary: {
+      es: 'Anillo muscular estriado voluntario (rabdoesfínter) que rodea el tercio medio de la uretra femenina.',
+      en: 'Voluntary striated muscle ring (rhabdosphincter) encircling the middle segment of the female urethra.',
+      uk: 'Довільний посмугований м’язовий сфінктер навколо середнього відділу жіночого сечівника.',
+    },
+    functionText: {
+      es: 'Mantiene la oclusión uretral voluntaria frente a incrementos de presión abdominal (tos, esfuerzo) e inervado por el nervio pudendo (S2–S4).',
+      en: 'Provides voluntary urethral closure against rises in intra-abdominal pressure under pudendal nerve control (S2–S4).',
+      uk: 'Забезпечує довільне утримання сечі під контролем соромітного нерва (S2–S4).',
+    },
+  },
+  {
+    match: (id) => id === 'muscular.female_external_anal_sphincter',
+    summary: {
+      es: 'Músculo circular estriado voluntario dividido en porciones subcutánea, superficial y profunda alrededor del conducto anal distal.',
+      en: 'Voluntary striated circular muscle comprising subcutaneous, superficial, and deep parts around the distal anal canal.',
+      uk: 'Довільний коловий посмугований м’яз навколо дистальної частини анального каналу.',
+    },
+    functionText: {
+      es: 'Mantiene el tono basal y el cierre voluntario del orificio anal; se inserta anteriormente en el cuerpo perineal.',
+      en: 'Sustains resting tone and voluntary closure of the anal canal, anchoring anteriorly to the perineal body.',
+      uk: 'Підтримує тонус і довільне закриття анального каналу; спереду прикріплюється до сухожильного центру промежини.',
+    },
+  },
+  {
+    match: (id) => id === 'muscular.female_perineal_body',
+    summary: {
+      es: 'Nódulo fibromuscular piramidal (centro tendinoso del periné) situado entre la pared vaginal posterior y el conducto anal.',
+      en: 'Pyramidal fibromuscular wedge (central tendon of perineum) between the posterior vaginal wall and anal canal.',
+      uk: 'Пірамідальний фіброзно-м’язовий вузол (сухожильний центр промежини) між задньою стінкою піхви й анальним каналом.',
+    },
+    functionText: {
+      es: 'Actúa como piedra angular biomecánica del suelo pélvico donde convergen el bulboesponjoso, los transversos del periné, el elevador del ano y el esfínter anal externo.',
+      en: 'Serves as the biomechanical keystone anchoring the bulbospongiosus, transverse perineal, levator ani, and external anal sphincter muscles.',
+      uk: 'Ключова опорна точка тазового дна, де сходяться основні м’язи промежини та сфінктер ануса.',
+    },
+    clinicalNote: {
+      es: 'Su lesión obstétrica o desgarro perineal profundo aumenta el riesgo de prolapso vaginal posterior (rectocele) e incontinencia fecal.',
+      en: 'Obstetric tearing or disruption increases the risk of posterior vaginal prolapse (rectocele) and fecal incontinence.',
+      uk: 'Акушерська травма підвищує ризик ректоцеле та порушення утримання калу.',
     },
   },
   {
@@ -260,6 +677,55 @@ const TOPICS: readonly StudyTopic[] = [
       es: 'Capta el ovocito ovulado mediante sus fimbrias, sirve de lugar habitual de la fecundación y lo transporta al útero.',
       en: 'Captures the ovulated oocyte via fimbriae, serves as the usual site of fertilization, and transports the zygote to the uterus.',
       uk: 'Захоплює яйцеклітину фімбріями, є типовим місцем запліднення й транспортує зиготу до матки.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.areola_'),
+    summary: {
+      es: 'Área cutánea pigmentada circular que rodea la base del pezón, de textura ligeramente rugosa y rica en terminaciones nerviosas sensitivas.',
+      en: 'Circular pigmented cutaneous zone encircling the base of the nipple, richly innervated and textured.',
+      uk: 'Пігментована кругова ділянка шкіри навколо основи соска, багата на чутливі нервові закінчення.',
+    },
+    functionText: {
+      es: 'Actúa como referencia visual y protectora durante la lactancia; alberga fibras musculares lisas (músculo areolar) que producen su contracción refleja ante el frío o estímulo táctil.',
+      en: 'Protects the nipple-areola complex and contains smooth muscle fibers that contract reflexively in response to cold or tactile stimulation.',
+      uk: 'Захищає ділянку соска та містить гладком’язові волокна, що рефлекторно скорочуються у відповідь на холод або дотик.',
+    },
+    relationsText: {
+      es: 'Se sitúa en la porción más prominente de la cara anterior de la mama, rodeando el pezón e integrando los tubérculos areolares (glándulas de Montgomery).',
+      en: 'Positioned at the apex of the anterior breast surface, surrounding the nipple and bearing the areolar tubercles (Montgomery glands).',
+      uk: 'Розташована на верхівці передньої поверхні молочної залози навколо соска та містить горбки Монтгомері.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.areolar_glands_'),
+    summary: {
+      es: 'Pequeñas prominencias glandulares sebáceas (tubérculos de Montgomery) distribuidas en anillo sobre la superficie de la areola mamaria.',
+      en: 'Small sebaceous/areolar glandular elevations (Montgomery tubercles) arranged around the areola.',
+      uk: 'Дрібні сальні залозисті підвищення (горбки Монтгомері), розташовані по колу на поверхні ареоли.',
+    },
+    functionText: {
+      es: 'Secretan una emulsión lipídica lubricante y antimicrobiana que protege la piel del pezón y la areola frente a la resequedad y las fisuras durante la lactancia.',
+      en: 'Secrete a protective lubricating lipid film that shields the nipple and areola skin against cracking and infection during breastfeeding.',
+      uk: 'Виділяють захисний ліпідний секрет, що зволожує шкіру соска й ареоли та запобігає тріщинам під час лактації.',
+    },
+  },
+  {
+    match: (id) => id.startsWith('visceral.nipple_'),
+    summary: {
+      es: 'Prominencia cónica o cilíndrica (papila mamaria) situada en el centro de la areola, con abundante inervación somática y músculo liso.',
+      en: 'Conical or cylindrical elevation (mammary papilla) centered within the areola, rich in sensory nerves and smooth muscle.',
+      uk: 'Конічне або циліндричне підвищення (сосок) у центрі ареоли з рясною чутливою іннервацією та гладкими м’язами.',
+    },
+    functionText: {
+      es: 'Presenta de 15 a 20 orificios donde desembocan los conductos galactóforos para la eyección de leche materna durante la lactancia (reflejo neuroendocrino de oxitocina).',
+      en: 'Contains 15–20 pores receiving the terminal lactiferous ducts for milk ejection driven by the oxytocin-mediated let-down reflex.',
+      uk: 'Містить 15–20 отворів молочних проток, крізь які виділяється молоко під дією окситоцинового рефлексу.',
+    },
+    relationsText: {
+      es: 'Rodeado por la areola mamaria y apoyado profundamente sobre los senos galactóforos y el tejido conjuntivo subareolar.',
+      en: 'Encircled by the areola and resting directly over the converging lactiferous sinuses and subareolar connective tissue.',
+      uk: 'Оточений ареолою та безпосередньо зв’язаний із молочними синусами й субареолярною сполучною тканиною.',
     },
   },
   {

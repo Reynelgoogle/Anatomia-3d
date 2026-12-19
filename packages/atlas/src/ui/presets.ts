@@ -54,6 +54,8 @@ export const BODY_REGIONS: readonly BodyRegionPreset[] = [
       'skeletal.female_sacrum',
       'skeletal.coccyx',
       'muscular.pelvic_part_of_muscular_system',
+      'muscular.female_perineal_muscles',
+      'cardiovascular.female_reproductive_vessels',
       'visceral.urinary_system',
       'visceral.genital_systems',
       'regions.regions_of_perineum',

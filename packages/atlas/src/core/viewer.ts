@@ -1213,6 +1213,16 @@ export class AtlasViewer {
     const result = await this.runOperation('setState', source, () => {
       unknown = this.model.applyState(state).unknown;
       const inferredSex = inferSexFromState(this.catalog.index, state);
+      const targetSex = inferredSex ?? this.currentSex;
+      if (targetSex === 'female' || inferredSex) {
+        const index = this.catalog.index;
+        remapUnitsForSex(index, this.model.scene, targetSex);
+        remapUnitsForSex(index, this.model.extra, targetSex);
+        if (this.model.isolate) remapUnitsForSex(index, this.model.isolate, targetSex);
+        remapUnitsForSex(index, this.model.hidden, targetSex);
+        remapUnitsForSex(index, this.model.faded, targetSex);
+        this.model.selected = remapSelectedIdsForSex(index, this.model.selected, targetSex);
+      }
       if (inferredSex && inferredSex !== this.currentSex) {
         this.currentSex = inferredSex;
         this.events.emit('sex', { sex: inferredSex, source });
